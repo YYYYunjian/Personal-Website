@@ -10,7 +10,7 @@ export function Seal({ children = '云见' }: { children?: string }) {
 
 /** 首页各段的锚点；从别的页面点过来时先回首页再定位。 */
 export function scrollToSection(id: string, smooth = true) {
-  document.getElementById(id)?.dispatchEvent(new CustomEvent('reveal', { bubbles: true, detail: { smooth } }));
+  document.getElementById(id === 'about' ? 'brushes' : id)?.dispatchEvent(new CustomEvent('reveal', { bubbles: true, detail: { smooth } }));
 }
 
 export function Layout() {
@@ -44,9 +44,9 @@ export function Layout() {
   const [veil, setVeil] = useState(false);
   useEffect(() => {
     const on = () => {
-      const about = document.getElementById('about');
+      const brushes = document.getElementById('brushes');
       const wide = document.querySelector('.stage--wide');
-      setVeil(home && wide ? Boolean(about && about.getBoundingClientRect().top < 60) : scrollY > (home ? innerHeight * 0.7 : 24));
+      setVeil(home && wide ? Boolean(brushes && brushes.getBoundingClientRect().top < 60) : scrollY > (home ? innerHeight * 0.7 : 24));
     };
     on();
     window.addEventListener('scroll', on, { passive: true });
@@ -102,7 +102,7 @@ export function Layout() {
           {[['梅', '三维'], ['兰', '网站'], ['竹', '游戏'], ['菊', '影像']].map(([mark, name]) => <a key={mark} href={'/?category=' + encodeURIComponent(name)} onClick={choose(name)} aria-current={home && category === name ? 'page' : undefined}><i>{mark}</i><span>{name}</span></a>)}
         </nav>
         <nav className="secondary-nav" aria-label="更多导航">
-          <a href="/#about" onClick={go('about')}>其人</a>
+          <a href="/#brushes" onClick={go('brushes')}>笔墨</a>
           <a href="/#notes" onClick={go('notes')}>留笺</a>
           <button className="sky" onClick={toggleNight} aria-label={night ? '切换到白昼' : '切换到夜晚'} title={night ? '入昼' : '入夜'}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

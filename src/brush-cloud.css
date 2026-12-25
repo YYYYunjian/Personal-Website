@@ -1,0 +1,178 @@
+/* 手卷与留笺之间的一方砚。墨圈和山影随纸色变化，文字仍是可聚焦的按钮。 */
+.brush-cloud {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 1390px);
+  margin: 0 auto;
+  min-height: clamp(600px, 96svh, 1000px);
+  padding: clamp(112px, 16vh, 185px) 7% clamp(115px, 15vh, 165px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(32px, 6vw, 110px);
+  align-items: center;
+}
+.brush-cloud::before, .brush-cloud::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -2;
+}
+.brush-cloud::before {
+  inset: 96px 0 4%;
+  border-block: 1px solid var(--line);
+  mask-image: linear-gradient(90deg, transparent, black 18% 82%, transparent);
+}
+.brush-cloud::after {
+  inset: auto 0 4%;
+  height: 36%;
+  background: var(--jade);
+  opacity: .25;
+  mask: url('/screen/hills.webp') center bottom / 100% 100% no-repeat, linear-gradient(90deg, transparent, black 12%, #0003 48%, black 90%, transparent);
+  mask-composite: intersect;
+}
+.brush-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row-reverse;
+  gap: clamp(15px, 2vw, 30px);
+}
+.brush-title > div, .brush-title p { display: flex; align-items: center; writing-mode: vertical-rl; }
+.brush-title h2 {
+  white-space: nowrap;
+  font: 400 clamp(3.4rem, min(6vw, 9vh), 5.6rem)/1 var(--brush);
+  letter-spacing: .07em;
+  filter: url(#brush);
+}
+.brush-title span {
+  margin-top: 18px;
+  padding: .18em .15em .25em;
+  border: 1px solid;
+  color: var(--seal);
+  font: 400 1.1rem/1 var(--brush);
+  filter: url(#chop);
+  rotate: -5deg;
+}
+[data-theme='night'] .brush-title span { color: var(--rouge); }
+.brush-title p {
+  color: var(--ink-2);
+  font-size: .8rem;
+  letter-spacing: .23em;
+  gap: 14px;
+}
+.brush-title p i { width: 1px; height: 38px; background: var(--gold); opacity: .65; }
+.brush-scene {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  justify-self: center;
+  container-type: inline-size;
+}
+.brush-moon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: clamp(390px, 70%, 650px);
+  aspect-ratio: 1;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--sheet) 90%, transparent), transparent);
+}
+.brush-moon::before, .brush-moon::after { content: ''; position: absolute; }
+.brush-moon::before {
+  inset: 0;
+  mask: url('/ink/brush-circle.webp') center / contain no-repeat;
+  background: linear-gradient(120deg, var(--jade), var(--ink) 26%, var(--jade) 70%, var(--ink));
+  opacity: .22;
+  rotate: 25deg;
+}
+.brush-moon::after {
+  inset: 6.5% 5% 8.5% 10%;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  opacity: .52;
+  mask-image: linear-gradient(145deg, transparent 10%, black 42%, transparent 62%, black);
+}
+.brush-words { position: relative; }
+.brush-words li {
+  position: absolute;
+  width: max-content;
+  max-width: 100%;
+  font-size: max(calc(1rem + var(--weight) * 1.85rem), calc(2.72cqw + var(--weight) * 7.42cqw));
+  font-family: Georgia, 'Times New Roman', var(--serif);
+  line-height: 1.13;
+  font-weight: 400;
+  letter-spacing: -.03em;
+  color: var(--ink);
+}
+.brush-words li:first-child { font-weight: bold; }
+.brush-words li:nth-child(4n + 2) { color: var(--rouge); font-style: italic; }
+.brush-words li:nth-child(4n + 3), .brush-words li:nth-child(5n) { color: var(--ink-2); }
+.brush-words li:nth-child(7n) { font-style: italic; }
+.brush-words button {
+  padding: 4px clamp(4px, .75cqw, 9px);
+  min-height: 40px;
+  max-width: 100%;
+  position: relative;
+  letter-spacing: inherit;
+  transition: color .4s;
+}
+.brush-words span { display: block; transition: translate .55s var(--ease-soft), scale .55s var(--ease-soft); }
+.brush-words button::after {
+  content: '';
+  position: absolute;
+  inset: auto 3% 4% 3%;
+  height: clamp(3px, .08em, 7px);
+  background: var(--rouge);
+  opacity: .7;
+  clip-path: polygon(0 38%, 8% 28%, 39% 12%, 76% 24%, 100% 73%, 82% 55%, 95% 84%, 55% 64%, 10% 100%, 3% 68%);
+  transform-origin: 0 50%;
+  scale: 0 1;
+  transition: scale .55s var(--ease-soft);
+}
+.brush-words button:is(:hover, :focus-visible, [aria-pressed='true']) { color: var(--rouge); }
+.brush-words button:is(:hover, :focus-visible, [aria-pressed='true'])::after { scale: 1; }
+.brush-words button:is(:hover, :focus-visible) span { translate: 0 -3px; scale: 1.035; }
+.brush-caption {
+  position: absolute;
+  top: calc(100% + clamp(36px, 6cqw, 60px));
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  color: var(--ink-2);
+  font-size: .8rem;
+  letter-spacing: .15em;
+}
+.brush-caption::before, .brush-caption::after { content: ''; width: 37px; height: 1px; background: var(--gold); opacity: .65; flex-shrink: 0; }
+.brush-caption span { color: var(--rouge); }
+.gallery-heading h2.brush-heading {
+  writing-mode: horizontal-tb;
+  margin-inline: 8px;
+  font: italic 400 clamp(1.95rem, 3.1vw, 2.55rem)/1.15 Georgia, 'Times New Roman', var(--serif);
+  letter-spacing: -.04em;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brush-cloud[data-revealed] .brush-words li { animation: brush-word-in .95s var(--ease-soft) var(--delay) backwards; }
+  .brush-cloud[data-revealed] .brush-moon::before { animation: brush-ink-in 1.9s var(--ease-soft) backwards; }
+  @keyframes brush-word-in { from { opacity: 0; translate: 0 .38em; filter: blur(5px); } }
+  @keyframes brush-ink-in { from { opacity: 0; rotate: -12deg; scale: .88; } }
+}
+@media (max-width: 800px) {
+  .brush-cloud { min-height: 0; padding: clamp(108px, 15svh, 135px) var(--edge) 118px; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .brush-title { flex-direction: column; gap: 10px; }
+  .brush-title > div, .brush-title p { writing-mode: horizontal-tb; }
+  .brush-title h2 { font-size: clamp(2.5rem, 12vw, 3.5rem); }
+  .brush-title span { margin: 0 0 0 9px; writing-mode: vertical-rl; font-size: .83rem; }
+  .brush-title p { font-size: .7rem; }
+  .brush-title p i { width: 32px; height: 1px; }
+  .brush-cloud::before { inset-block-start: 83px; }
+  .brush-cloud::after { height: 21%; }
+  .brush-caption { top: calc(100% + 29px); font-size: .72rem; gap: 12px; }
+  .brush-words button { min-height: 42px; }
+  .brush-moon { width: min(110%, 520px); }
+}

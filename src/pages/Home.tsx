@@ -4,6 +4,7 @@ import { hanzi, hanziYear, useGet, type Site, type Work } from '../api';
 import { calm, useAtmosphere } from '../Atmosphere';
 import { CherryTree } from '../CherryTree';
 import { scrollToSection, Seal } from '../Layout';
+import { BrushCloud } from '../BrushCloud';
 import { Notes } from './Notes';
 import { WorkLink } from '../WorkPassage';
 import { Bloom } from '../Frame';
@@ -116,6 +117,8 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
     const position = (id: string) => {
       const target = document.getElementById(id);
       if (!target) return scrollY;
+      // 词云紧接画卷，按卷尾定位，避免入场位移影响锚点。
+      if (id === 'brushes') return origin + stageHeight;
       if (!wide || !rail.contains(target)) return Math.max(0, target.getBoundingClientRect().top + scrollY - 108);
       const x = Math.max(0, Math.min(distance, rail.getBoundingClientRect().right - target.getBoundingClientRect().right));
       return origin + x * SCROLL_PACE;
@@ -279,11 +282,15 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
           <section className="screen-gallery" id="screen-gallery" aria-label={selected ? `${selected.category}作品` : '作品画卷'} hidden={!hasSelection}>
             {hasSelection && <>
               <header className="gallery-heading">
-                <span className="chapter-number">第{hanzi(selected ? FOLDS.indexOf(selected) + 1 : 5)}境</span>
-                <h2>{selected?.category ?? filter.tech}<span>{selected?.mark ?? '笔'}</span></h2>
-                <p>{selected?.note ?? `以 ${filter.tech} 落笔的作品`}</p>
+                <span className="chapter-number">{selected ? `第${hanzi(FOLDS.indexOf(selected) + 1)}境` : '常用的笔'}</span>
+                {selected ? <>
+                  <h2>{selected.category}<span>{selected.mark}</span></h2>
+                  <p>{selected.note}</p>
+                </> : <h2 className="brush-heading">{filter.tech}</h2>}
                 <span className="chapter-count">共 {hanzi(shown?.length ?? 0)} 幅 / SELECTED WORKS</span>
-                <button className="close-screen" onClick={() => go.current('screen-room')}><span aria-hidden="true">→</span> 重选一境</button>
+                {selected
+                  ? <button className="close-screen" onClick={() => go.current('screen-room')}><span aria-hidden="true">→</span> 重选一境</button>
+                  : <button className="close-screen" onClick={() => scrollToSection('brushes')}>换一支笔 <span aria-hidden="true">↓</span></button>}
               </header>
               {shown?.map((work, index) => <WorkCard key={work.slug} work={work} index={index} />)}
               {shown?.length === 0 && <p className="track-note">这一境还在酝酿，静候新作。</p>}
@@ -293,7 +300,7 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
             <span className="colophon-circle" aria-hidden="true">续</span>
             <p>长卷有尽，<br />创作无涯。</p>
             <button className="ink-link" onClick={() => go.current('screen-room')}>再访一境 →</button>
-            <button className="colophon-about" onClick={() => scrollToSection('about')}>下卷 · 其人 <span aria-hidden="true">↓</span></button>
+            <button className="colophon-brushes" onClick={() => scrollToSection('brushes')}>下卷 · 笔墨 <span aria-hidden="true">↓</span></button>
           </section>}
         </div>
         <div className="scroll-compass" aria-hidden={!opened}>
@@ -302,38 +309,6 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
           <span className="scroll-compass-hint" aria-hidden="true">← 徐徐展卷</span>
         </div>
         <div className="scroll-scale" aria-hidden="true"><span /><i /><p>一卷山水 · 万象于心</p></div>
-      </div>
-    </section>
-  );
-}
-
-
-
-function About({ site, works, pick }: { site: Site; works: Work[]; pick: (tech: string) => void }) {
-  const tech = useMemo(() => {
-    const m = new Map<string, number>();
-    works.forEach((w) => w.tech.forEach((t) => m.set(t, (m.get(t) ?? 0) + 1)));
-    return [...m].sort((a, b) => b[1] - a[1]);
-  }, [works]);
-  const cats = useMemo(() => {
-    const m = new Map<string, number>();
-    works.forEach((w) => m.set(w.category, (m.get(w.category) ?? 0) + 1));
-    return [...m];
-  }, [works]);
-  return (
-    <section className="about" id="about" data-reveal="">
-      <div className="section-title"><span>THE MAKER</span><h2>其人</h2><i>以热爱为笔</i></div>
-      <div className="about-body garden-panel">
-        <p className="about-bio">{site.bio}</p>
-        <p>卷中现有作品{hanzi(works.length)}件：{cats.map(([c, n]) => `${c}${hanzi(n)}`).join('、')}。</p>
-      </div>
-      <div className="brushes garden-panel">
-        <h3>常用的笔</h3>
-        <ul>
-          {tech.map(([t, n]) => (
-            <li key={t}><button onClick={() => pick(t)} style={{ fontSize: `${(.96 + Math.min(n, 5) * 0.1).toFixed(2)}rem` }} aria-label={`${t}，用于 ${n} 件作品`}>{t}<sup>{n}</sup></button></li>
-          ))}
-        </ul>
       </div>
     </section>
   );
@@ -386,7 +361,10 @@ export function Home() {
   return (
     <>
       <Handscroll site={site.data} works={works.data?.items} error={works.error} retry={() => { works.reload(); site.reload(); }} filter={filter} setFilter={setFilter} />
-      {site.data && works.data && <About site={site.data} works={works.data.items} pick={(tech) => setFilter({ tech })} />}
+      {works.data && <BrushCloud works={works.data.items} selected={tech} pick={word => {
+        if (word === tech && !category) scrollToSection('screen-gallery');
+        else setFilter({ tech: word });
+      }} />}
       <Notes />
       <Footer site={site.data} />
     </>
