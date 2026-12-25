@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { calm } from './Atmosphere';
-import { InkWater } from './ink/InkWater';
+import { InkWater, type InkStroke } from './ink/InkWater';
 import { LilyBrush } from './ink/LilyBrush';
 import './opening.css';
 
@@ -15,7 +15,31 @@ function WaterAndInk() {
     const waterContext = canvas.getContext('2d'), flowerContext = plant.getContext('2d');
     if (!waterContext || !flowerContext) return;
     const night = document.documentElement.dataset.theme === 'night';
-    const ink = new InkWater(waterContext, night);
+    canvas.width = innerWidth < 700 ? 480 : 720;
+    canvas.height = Math.round(canvas.width * .36);
+    let image = waterContext.createImageData(canvas.width, canvas.height);
+    let worker: Worker | undefined, local: InkWater | undefined;
+    let stroke: InkStroke | undefined, sent = 0;
+    let ready = false;
+    // 同一块像素缓冲在两条线程之间交接。上一帧未返回时不排队，跳过开屏即终止计算。
+    const fallback = () => {
+      worker?.terminate();
+      worker = undefined;
+      image = waterContext.createImageData(canvas.width, canvas.height);
+      local = new InkWater(canvas.width, night);
+    };
+    try {
+      worker = new Worker(new URL('./ink/inkWater.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e: MessageEvent<ImageData | 'ready'>) => {
+        if (!worker) return;
+        if (e.data === 'ready') { ready = true; return; }
+        image = e.data;
+        waterContext.putImageData(image, 0, 0);
+      };
+      worker.onerror = fallback;
+      worker.onmessageerror = fallback;
+      worker.postMessage({ width: canvas.width, night });
+    } catch { fallback(); }
     const lily = new LilyBrush(flowerContext, night);
     const start = performance.now();
     const timeline = cover.getAnimations()[0];
@@ -23,17 +47,34 @@ function WaterAndInk() {
     const draw = (now: number) => {
       // 落墨、运笔和退场共用开屏时间轴，低帧率下仍按相同的顺序绘制。
       const t = Number(timeline?.currentTime ?? now - start) / 1000;
-      ink.render(t - .62);
+      const seconds = t - .62;
+      if (seconds - sent >= .028 && image.data.byteLength) {
+        // 弱网下若线程脚本还没到，本地接管，让墨滴与水面仍然同步。
+        if (worker && !ready) fallback();
+        const input = { image, seconds, stroke };
+        if (worker) worker.postMessage(input, [image.data.buffer]);
+        else {
+          local!.render(input);
+          waterContext.putImageData(image, 0, 0);
+        }
+        sent = seconds;
+        stroke = undefined;
+      }
       lily.render(t);
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch') ink.brush(e.clientX, e.clientY, e.movementX, e.movementY);
+      if (e.pointerType === 'touch' || !sent) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || e.clientY < rect.top || e.clientY > rect.bottom) return;
+      const k = 1000 / rect.width;
+      stroke = { x: (e.clientX - rect.left)*k, y: (e.clientY - rect.top)*k, dx: e.movementX*k, dy: e.movementY*k };
     };
     window.addEventListener('pointermove', move, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      worker?.terminate();
       window.removeEventListener('pointermove', move);
     };
   }, []);

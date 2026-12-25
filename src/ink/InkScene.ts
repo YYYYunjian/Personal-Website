@@ -5,6 +5,13 @@
 export const PAN_MAX = 1.5;
 const WIDE = 1 + PAN_MAX;
 
+// 仅在本地选择渲染路径。浏览器未提供硬件信息时，仍使用完整效果。
+function softwareRenderer(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  return /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|\bwarp\b/i.test(name);
+}
+
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
 
@@ -85,8 +92,8 @@ void main(){
   o=vec4(mix(day,ngt,night),1.);
 }`;
 
-const SPLAT = `${HEAD} uniform sampler2D src; uniform vec2 at; uniform vec3 val; uniform float aspect,radius;
-void main(){ vec2 d=v-at; d.x*=aspect; o=vec4(texture(src,v).xyz+exp(-dot(d,d)/radius)*val,1.); }`;
+const SPLAT = `${HEAD} uniform vec2 at; uniform vec3 val; uniform float aspect,radius;
+void main(){ vec2 d=v-at; d.x*=aspect; o=vec4(exp(-dot(d,d)/radius)*val,0.); }`;
 const ADVECT = `${HEAD} uniform sampler2D vel,src; uniform vec2 texel; uniform float dt,decay;
 void main(){ o=texture(src,v-dt*texture(vel,v).xy*texel)/(1.+decay*dt); }`;
 const CURL = `${HEAD} uniform sampler2D vel; uniform vec2 texel;
@@ -107,6 +114,7 @@ type Prog = { id: WebGLProgram; loc: Map<string, WebGLUniformLocation | null> };
 type Uniforms = Record<string, number | number[] | Target>;
 
 export class InkScene {
+  readonly software: boolean;
   private gl: WebGL2RenderingContext;
   private prog: Record<string, Prog> = {};
   private scene!: Target;
@@ -119,7 +127,11 @@ export class InkScene {
   private last = 0;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private wetUntil = 0;
-  private frame = 0;
+  private simulated = 0;
+  private composed = 0;
+  private pendingPointer: PointerEvent | null = null;
+  private viewportWidth = 0;
+  private viewportHeight = 0;
   private night: number;
   private nightTo: number;
   private view = { pan: 0, fade: 1 };
@@ -137,6 +149,7 @@ export class InkScene {
 
   private constructor(private canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, night: boolean) {
     this.gl = gl;
+    this.software = softwareRenderer(gl);
     this.cover = document.querySelector('.ink-opening');
     this.night = this.nightTo = night ? 1 : 0;
     const buf = gl.createBuffer();
@@ -150,7 +163,11 @@ export class InkScene {
     window.addEventListener('resize', this.onResize);
     window.addEventListener('pointermove', this.onMove, { passive: true });
     window.addEventListener('pointerdown', this.onDown, { passive: true });
-    this.raf = requestAnimationFrame(this.tick);
+    this.wake();
+  }
+
+  private wake() {
+    if (!this.raf) this.raf = requestAnimationFrame(this.tick);
   }
 
   destroy() {
@@ -166,16 +183,36 @@ export class InkScene {
   setNight(on: boolean, instant = false) {
     this.nightTo = on ? 1 : 0;
     if (instant) { this.night = this.nightTo; this.compose(performance.now()); }
+    else this.wake();
   }
-  setView(v: Partial<{ pan: number; fade: number }>) { Object.assign(this.view, v); }
+  setView(v: Partial<{ pan: number; fade: number }>) {
+    Object.assign(this.view, v);
+    this.wake();
+  }
 
   /** 落一滴墨。坐标为视口像素。 */
   drop(px: number, py: number, { ink = 0, pink = 0, radius = 0.0012, vx = 0, vy = 0 } = {}) {
     const at = [px / innerWidth, 1 - py / innerHeight];
-    const common = { at, aspect: this.aspect, radius };
-    if (vx || vy) this.pass('splat', this.vel, { ...common, val: [vx, vy, 0] });
-    if (ink || pink) this.pass('splat', this.dye, { ...common, val: [ink, pink, 0] });
-    this.wetUntil = performance.now() + 9000;
+    const { gl, aspect } = this;
+    // 在高斯墨点周围直接相加。矩形外的贡献小于峰值的 0.001%，无需复制整张浓度图。
+    const reach = Math.sqrt(12 * radius);
+    const add = (target: Target, x: number, y: number) => {
+      const { w, h } = target;
+      gl.scissor(Math.floor((at[0] - reach / aspect) * w), Math.floor((at[1] - reach) * h),
+        Math.ceil(2 * reach * w / aspect) + 1, Math.ceil(2 * reach * h) + 1);
+      this.draw('splat', target, { at, aspect, radius, val: [x, y, 0] });
+    };
+    gl.enable(gl.SCISSOR_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    if (vx || vy) add(this.vel.a, vx, vy);
+    if (ink || pink) add(this.dye.a, ink, pink);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    const now = performance.now();
+    if (now > this.wetUntil) this.simulated = now - 17;
+    this.wetUntil = now + 9000;
+    this.wake();
   }
 
   /** 墨滴入水，四下散开。 */
@@ -194,14 +231,19 @@ export class InkScene {
     clearTimeout(this.resizeTimer);
     // 手机地址栏收放会频繁触发，宽度没变就不重画山水。
     this.resizeTimer = window.setTimeout(() => {
-      if (innerWidth / innerHeight !== this.aspect) this.resize();
+      const barOnly = innerWidth === this.viewportWidth && matchMedia('(pointer: coarse)').matches &&
+        Math.abs(innerHeight - this.viewportHeight) < this.viewportHeight * .23;
+      if (!barOnly && (innerWidth !== this.viewportWidth || innerHeight !== this.viewportHeight)) this.resize();
     }, 160);
   };
   private onMove = (e: PointerEvent) => {
-    if (this.reduced || document.hidden || this.cover?.isConnected) return;
+    if (this.reduced || document.hidden || this.cover?.isConnected || e.pointerType === 'touch') return;
+    if (this.pointer.x < 0) this.pointer = { x: e.clientX, y: e.clientY };
+    this.pendingPointer = e;
+  };
+  private stroke(e: PointerEvent) {
     const { x, y } = this.pointer;
     this.pointer = { x: e.clientX, y: e.clientY };
-    if (x < 0 || e.pointerType === 'touch') return;
     const dx = e.clientX - x, dy = e.clientY - y, dist = Math.hypot(dx, dy);
     if (dist < 1 || dist > 500) return;
     const steps = Math.min(6, Math.ceil(dist / 14));
@@ -211,7 +253,7 @@ export class InkScene {
         ink: (0.05 + 0.085 * speed) * (4 / (steps + 3)), radius: 0.00011 + 0.00022 * speed, vx: dx * 3.4, vy: -dy * 3.4,
       });
     }
-  };
+  }
   private onDown = (e: PointerEvent) => {
     if (this.reduced || this.cover?.isConnected) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
@@ -235,13 +277,14 @@ export class InkScene {
     return { id, loc: new Map() };
   }
 
-  private target(w: number, h: number, half: boolean): Target {
+  private target(w: number, h: number, channels: 1 | 2 | 4): Target {
     const { gl } = this;
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
-    if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const format = channels === 1 ? gl.RED : channels === 2 ? gl.RG : gl.RGBA;
+    const storage = channels === 1 ? gl.R16F : channels === 2 ? gl.RG16F : gl.RGBA8;
+    gl.texImage2D(gl.TEXTURE_2D, 0, storage, w, h, 0, format, channels === 4 ? gl.UNSIGNED_BYTE : gl.HALF_FLOAT, null);
     const fbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
@@ -261,22 +304,25 @@ export class InkScene {
 
   private resize() {
     const { gl, canvas } = this;
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    this.viewportWidth = innerWidth;
+    this.viewportHeight = innerHeight;
+    const budget = this.software ? 540_000 : 2_400_000;
+    const dpr = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(budget / (innerWidth * innerHeight)));
     canvas.width = Math.round(innerWidth * dpr);
     canvas.height = Math.round(innerHeight * dpr);
     this.aspect = innerWidth / innerHeight;
     this.freeTargets();
     const k = Math.min(1, Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)) / (canvas.width * WIDE));
-    this.scene = this.target(Math.round(canvas.width * WIDE * k), Math.round(canvas.height * k), false);
+    this.scene = this.target(Math.round(canvas.width * WIDE * k), Math.round(canvas.height * k), 4);
     const size = (n: number): [number, number] => (this.aspect > 1 ? [Math.round(n * this.aspect), n] : [n, Math.round(n / this.aspect)]);
-    const [sw, sh] = size(144);
-    const [dw, dh] = size(innerWidth < 800 ? 360 : 620);
-    const pair = (w: number, h: number): Pair => ({ a: this.target(w, h, true), b: this.target(w, h, true) });
-    this.vel = pair(sw, sh);
-    this.prs = pair(sw, sh);
-    this.dye = pair(dw, dh);
-    this.curl = this.target(sw, sh, true);
-    this.dvg = this.target(sw, sh, true);
+    const [sw, sh] = size(this.software ? 108 : 144);
+    const [dw, dh] = size(innerWidth < 800 || this.software ? 360 : 512);
+    const pair = (w: number, h: number, n: 1 | 2): Pair => ({ a: this.target(w, h, n), b: this.target(w, h, n) });
+    this.vel = pair(sw, sh, 2);
+    this.prs = pair(sw, sh, 1);
+    this.dye = pair(dw, dh, 2);
+    this.curl = this.target(sw, sh, 1);
+    this.dvg = this.target(sw, sh, 1);
     this.draw('bake', this.scene, { aspect: this.aspect });
     this.compose(performance.now());
   }
@@ -308,13 +354,14 @@ export class InkScene {
     this.draw('curl', curl, { vel: vel.a, texel });
     this.pass('vort', vel, { curl, texel, dt }, 'vel');
     this.draw('div', dvg, { vel: vel.a, texel });
-    for (let i = 0; i < 14; i++) this.pass('press', prs, { dvg, texel }, 'prs');
+    for (let i = 0; i < 10; i++) this.pass('press', prs, { dvg, texel }, 'prs');
     this.pass('grad', vel, { prs: prs.a, texel }, 'vel');
     this.pass('advect', vel, { vel: vel.a, texel, dt, decay: 1.7 });
     this.pass('advect', dye, { vel: vel.a, texel, dt, decay: 0.62 });
   }
 
   private compose(now: number) {
+    this.composed = now;
     this.draw('compose', null, {
       scene: this.scene, dye: this.dye.a, vel: this.vel.a, texel: [1 / this.dye.a.w, 1 / this.dye.a.h],
       pan: this.shown.pan, fade: this.shown.fade, night: this.night, time: (now / 1000) % 3600, aspect: this.aspect,
@@ -322,7 +369,8 @@ export class InkScene {
   }
 
   private tick = (now: number) => {
-    this.raf = requestAnimationFrame(this.tick);
+    this.raf = 0;
+    if (!this.reduced) this.wake();
     // 开屏已自行计算水流，首页只保留首帧山水。开始淡出时提前恢复。
     if (this.cover) {
       if (this.cover.isConnected && !this.cover.classList.contains('opening-fading')) return;
@@ -331,14 +379,28 @@ export class InkScene {
     const dt = Math.min(0.033, (now - this.last) / 1000);
     this.last = now;
     const { shown, view } = this;
-    const moving = Math.abs(shown.pan - view.pan) + Math.abs(shown.fade - view.fade) + Math.abs(this.night - this.nightTo) > 0.0005;
+    const moving = shown.pan !== view.pan || Math.abs(shown.fade - view.fade) + Math.abs(this.night - this.nightTo) > 0.0005;
     shown.pan = view.pan;
+    if (this.reduced) {
+      shown.fade = view.fade;
+      this.night = this.nightTo;
+      if (moving) this.compose(now);
+      return;
+    }
     shown.fade += (view.fade - shown.fade) * Math.min(1, dt * 6);
     this.night += (this.nightTo - this.night) * Math.min(1, dt * 7);
-    const wet = now < this.wetUntil;
-    if (wet) this.simulate(dt);
-    // 没有墨迹流动时，云气降到半速刷新，省电。
-    if (!document.hidden && (moving || (!this.reduced && (wet || this.frame++ % 2 === 0)))) this.compose(now);
+    if (document.hidden) return;
+    // 一帧只处理一次输入，按路径补点。横卷位置跟随显示帧，流体和远处的雾独立计时。
+    const input = this.pendingPointer;
+    this.pendingPointer = null;
+    if (input) this.stroke(input);
+    const elapsed = now - this.simulated;
+    const step = now < this.wetUntil && elapsed >= (input ? 15 : 32);
+    if (step) {
+      this.simulate(Math.min(.05, elapsed / 1000));
+      this.simulated = now;
+    }
+    if (moving || step || input || now - this.composed >= 80) this.compose(now);
   };
 }
 

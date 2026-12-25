@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { useAtmosphere } from './Atmosphere';
 import { FrameDefs } from './Frame';
@@ -20,19 +20,26 @@ export function Layout() {
   const navigate = useNavigate();
   const home = pathname === '/';
 
-  // 细笔光晕只在有精确指针的设备上跟随鼠标，触屏不会产生额外开销。
+  // 光晕只移动已绘制的图层，避免每次移动都让全页重新计算继承样式。
+  const glow = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!matchMedia('(pointer: fine)').matches) return;
-    const root = document.documentElement;
+    const layer = glow.current!;
+    let frame = 0, x = 0, y = 0;
+    const paint = () => {
+      frame = 0;
+      layer.style.transform = `translate3d(${x}px,${y}px,0)`;
+    };
     const move = (e: PointerEvent) => {
-      root.style.setProperty('--cursor-x', e.clientX + 'px');
-      root.style.setProperty('--cursor-y', e.clientY + 'px');
+      if (e.pointerType === 'touch') return;
+      x = e.clientX;
+      y = e.clientY;
+      if (!frame) frame = requestAnimationFrame(paint);
     };
     window.addEventListener('pointermove', move, { passive: true });
     return () => {
       window.removeEventListener('pointermove', move);
-      root.style.removeProperty('--cursor-x');
-      root.style.removeProperty('--cursor-y');
+      cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -92,7 +99,7 @@ export function Layout() {
     <>
       <FrameDefs />
       <InkOpening />
-      <div className="ambient-glow" aria-hidden="true" />
+      <div ref={glow} className="ambient-glow" aria-hidden="true" />
       <div className="paper-grain" aria-hidden="true" />
       <a className="skip" href="#main">跳到正文</a>
       <header className="bar" data-veil={veil || undefined}>

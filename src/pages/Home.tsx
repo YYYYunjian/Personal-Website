@@ -98,9 +98,13 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
 
   useLayoutEffect(() => {
     const el = stage.current!, rail = track.current!;
+    const scale = el.querySelector<HTMLElement>('.scroll-scale > span')!;
     let distance = 0, origin = 0, stageHeight = innerHeight, current = NaN, written = NaN, raf = 0, last = 0, alive = true, onCanvas = false;
     let animation = 0, autoFrame = 0;
     const reduced = calm();
+    const schedule = () => {
+      if (alive && !raf) raf = requestAnimationFrame(frame);
+    };
     const measure = () => {
       if (!alive) return;
       if (wide) {
@@ -113,6 +117,7 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
         origin = el.getBoundingClientRect().top + scrollY;
       }
       stageHeight = el.offsetHeight;
+      schedule();
     };
     const position = (id: string) => {
       const target = document.getElementById(id);
@@ -164,8 +169,9 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
       if (location.hash === '#screen-room') go.current('screen-room');
     };
     const frame = (now: number) => {
+      raf = 0;
       if (!alive) return;
-      const dt = Math.min(48, now - (last || now));
+      const dt = last ? Math.min(48, now - last) : 16;
       last = now;
       const relative = scrollY - origin;
       const target = Math.max(0, Math.min(distance, relative / SCROLL_PACE));
@@ -175,13 +181,14 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
       if (wide && current !== written) {
         written = current;
         rail.style.transform = `translate3d(${current.toFixed(2)}px,0,0)`;
-        el.style.setProperty('--scroll-progress', String(distance ? current / distance : 0));
+        scale.style.setProperty('--scroll-progress', String(distance ? current / distance : 0));
       }
       const open = wide ? current > innerWidth * .56 : relative > innerHeight * .68;
       if (open !== onCanvas) { onCanvas = open; setOpened(open); }
       const below = relative > stageHeight - innerHeight * .25;
       setView({ pan: wide && distance ? current / distance * 1.5 : 0, fade: below ? .15 : open ? .3 : .82 });
-      raf = requestAnimationFrame(frame);
+      if (current !== target) schedule();
+      else last = 0;
     };
     const key = (event: KeyboardEvent) => {
       if (!wide || !onCanvas || (event.target as HTMLElement).closest('input,textarea,select')) return;
@@ -224,7 +231,7 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
     window.addEventListener('hashchange', followScreenLink);
     document.addEventListener('reveal', reveal);
     document.fonts.ready.then(() => { if (alive) measure(); });
-    raf = requestAnimationFrame(frame);
+    window.addEventListener('scroll', schedule, { passive: true });
     // 分类更换后，卷首定位到这一类的题签。卷内仍使用原来的横向轨道。
     const changed = previous.current.category !== filter.category || previous.current.tech !== filter.tech;
     previous.current = filter;
@@ -238,6 +245,7 @@ function Handscroll({ site, works, error, retry, filter, setFilter }: {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(autoFrame);
       ro.disconnect();
+      window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', measure);
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchstart', stop);

@@ -27,6 +27,7 @@ export function CherryTree() {
     const el = root.current!;
     const [wood, canopy] = Array.from(el.querySelectorAll('canvas'), canvas => canvas.getContext('2d')!);
     const flowers: Flower[] = [];
+    let visible = false;
     let growth = 0, motion = 0, timer = 0, release = 0, drawn = 0;
     let origin = 0, radius = 0, last = 0, lastShed = -Infinity;
     let pointer: { x: number; y: number; time: number; wind: number } | undefined;
@@ -84,7 +85,7 @@ export function CherryTree() {
     const wake = () => { if (!motion) motion = requestAnimationFrame(sway); };
     const leave = () => { clearTimeout(release); if (pointer) { pointer = undefined; wake(); } };
     const brush = (e: PointerEvent) => {
-      if (calm() || !e.isPrimary || !flowers.length) return;
+      if (!visible || calm() || !e.isPrimary || !flowers.length) return;
       clearTimeout(release);
       const box = el.getBoundingClientRect();
       const x = e.clientX - box.left - origin, y = e.clientY - box.top;
@@ -94,7 +95,8 @@ export function CherryTree() {
       pointer = { x, y, time, wind: Math.max(-14, Math.min(14, wind)) };
       wake();
       if (time - lastShed < (pressed ? 60 : 115)) return;
-      const nearby = flowers.filter(f => f.y > 16 && Math.hypot(f.x - x, f.y - y) < radius * .6);
+      const reach = (radius * .6) ** 2;
+      const nearby = flowers.filter(f => f.y > 16 && (f.x - x) ** 2 + (f.y - y) ** 2 < reach);
       if (!nearby.length) return;
       lastShed = time;
       const n = Math.min(nearby.length, pressed ? 8 : Math.abs(wind) > 8 ? 3 : 2);
@@ -105,13 +107,15 @@ export function CherryTree() {
     };
 
     const paint = () => {
+      if (!visible) return;
       const h = el.clientHeight;
       if (!h || h === drawn) return;
       drawn = h;
       cancelAnimationFrame(growth);
       cancelAnimationFrame(motion);
       motion = 0; pointer = undefined; flowers.length = 0;
-      const u = h / TREE.height, dpr = Math.min(devicePixelRatio || 1, 2);
+      const u = h / TREE.height;
+      const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3_000_000 / (TREE.width * u * h)));
       origin = TREE.left * u;
       radius = Math.max(74, Math.min(122, u * .16));
       for (const c of [wood, canopy]) {
@@ -135,11 +139,23 @@ export function CherryTree() {
           } else step.run(wood);
         }
         if (i < steps.length) growth = requestAnimationFrame(tick);
-        else treeGrown = true;
+        else { growth = 0; treeGrown = true; }
       };
       tick(performance.now());
     };
-    paint();
+    // 直达作品、笔墨或留言时，不在卷外生成整棵树的枝条和花冠。
+    const view = new IntersectionObserver(entries => {
+      visible = entries.at(-1)!.isIntersecting;
+      if (visible) paint();
+      else {
+        leave();
+        if (growth) {
+          cancelAnimationFrame(growth);
+          growth = drawn = 0;
+        }
+      }
+    }, { rootMargin: '120px' });
+    view.observe(el.closest('.hero')!);
     const resize = new ResizeObserver(() => { clearTimeout(timer); timer = window.setTimeout(paint, 150); });
     resize.observe(el);
     const end = (e: PointerEvent) => {
@@ -157,6 +173,7 @@ export function CherryTree() {
     window.addEventListener('blur', leave);
     return () => {
       cancelAnimationFrame(growth); cancelAnimationFrame(motion); clearTimeout(timer); clearTimeout(release); resize.disconnect();
+      view.disconnect();
       el.removeEventListener('pointermove', brush);
       el.removeEventListener('pointerdown', brush);
       el.removeEventListener('pointerup', end);

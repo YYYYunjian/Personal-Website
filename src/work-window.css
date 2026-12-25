@@ -23,7 +23,8 @@
   opacity: 0;
 }
 .work-window[data-renderer='webgl'] .window-model { opacity: 1; }
-.bloom[data-model='ready'] .bloom-clip { opacity: 0; }
+.bloom[data-model='ready'] .bloom-clip { visibility: hidden; }
+.bloom[data-model='ready'] .bloom-color, .bloom[data-model='ready'] .bloom-clip::after { transition: none; }
 .bloom[data-model='ready'] .bloom-rim { visibility: hidden; }
 .work-window[data-expanded='true'] { --sash-open: 1; }
 .work-window[data-renderer='webgl'] { transition: none; }
@@ -37,20 +38,33 @@
   opacity: clamp(0, calc((1 - var(--sash-open)) / .32), 1);
 }
 .work-window[data-renderer='webgl'] .window-fallback { display: none; }
-.fallback-frame, .fallback-door, .fallback-door svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fallback-frame { overflow: visible; filter: drop-shadow(1px 3px 2px #35251870); }
-.fallback-frame > path { stroke: #593826; stroke-width: 12px; vector-effect: non-scaling-stroke; }
-.fallback-door { width: 50%; transform-origin: 0 50%; transform-style: preserve-3d; overflow: hidden; }
-.fallback-door svg { width: 200%; overflow: visible; }
-.fallback-door--1 { left: 50%; transform-origin: 100% 50%; }
-.fallback-door--1 svg { left: -100%; }
-.fallback-door path { stroke: #6f4837; stroke-width: 3px; vector-effect: non-scaling-stroke; filter: drop-shadow(.5px 1px .6px #241d16); }
-.fallback-door .fallback-border { stroke-width: 17px; }
-.fallback-door .fallback-stile { stroke-width: 8px; }
-.work-window[data-renderer='pending'] .window-fallback { filter: drop-shadow(5px 9px 11px #281d1324); }
-.fallback-door .fallback-handle { stroke: #bf9a60; stroke-width: 4px; }
+/* 同一张图上半是窗套、下半是窗扇，均由同一模型正面渲染。 */
+.work-window { --wood: url('./ink/windows/album.webp'); }
+.work--moon .work-window { --wood: url('./ink/windows/moon.webp'); }
+.work--begonia .work-window { --wood: url('./ink/windows/begonia.webp'); }
+.work--octagon .work-window { --wood: url('./ink/windows/octagon.webp'); }
+.work--scroll .work-window { --wood: url('./ink/windows/scroll.webp'); }
+.window-fallback::before, .fallback-door {
+  position: absolute;
+  inset: 0;
+  background: var(--wood) no-repeat;
+  filter: drop-shadow(1px 3px 2px #35251860);
+}
+.window-fallback::before { content: ''; background-size: 100% 200%; }
+.fallback-door { width: 50%; transform-origin: 0 50%; background-size: 200% 200%; background-position: left bottom; }
+.fallback-door--1 { left: 50%; transform-origin: 100% 50%; background-position: right bottom; }
 .fallback-door--0 { transform: rotateY(calc(-92deg * var(--swing))); }
 .fallback-door--1 { transform: rotateY(calc(92deg * var(--swing))); }
+/* 在软件渲染器上，着色从指针向外扩散，只裁剪一层封面。 */
+[data-lightweight] .work > a { filter: none; }
+[data-lightweight] .bloom-color {
+  mask: none;
+  clip-path: circle(0 at var(--x) var(--y));
+  transition: clip-path 1.3s cubic-bezier(.3,.1,.2,1);
+}
+[data-lightweight] .work:has([data-expanded='true']) .bloom-color {
+  clip-path: circle(150% at var(--x) var(--y));
+}
 /* 高窗向镜头展开时，窗顶也要给手卷上沿和导航留出空间。 */
 .stage--wide .screen-gallery .work:is(.work--moon, .work--begonia, .work--scroll) {
   translate: 0 1.8vh;

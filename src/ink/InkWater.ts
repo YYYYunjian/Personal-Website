@@ -6,6 +6,8 @@ const W = 1000, H = 360, water = 216;
 const stride = 3;
 
 type Wake = { x: number; y: number; vx: number; vy: number; age: number };
+export type InkStroke = { x: number; y: number; dx: number; dy: number };
+export type InkFrame = { image: ImageData; seconds: number; stroke?: InkStroke };
 
 function turbulence(width: number, height: number) {
   // 从流函数的偏导得到无散度扰动。固定种子，纸纤维不会逐帧闪烁。
@@ -45,17 +47,14 @@ export class InkWater {
   private fluid: WaterFlow;
   private dye: Float32Array;
   private next: Float32Array;
-  private image: ImageData;
   private time = 0;
   private fiber: Float32Array;
   private layers: ReturnType<typeof turbulence>;
   private trail: Wake[] = [];
 
-  constructor(private ctx: CanvasRenderingContext2D, private night: boolean) {
-    const w = this.w = innerWidth < 700 ? 480 : 720;
+  constructor(w: number, private night: boolean) {
+    this.w = w;
     const h = this.h = Math.round(w * H / W);
-    ctx.canvas.width = w;
-    ctx.canvas.height = h;
     this.top = Math.floor(h * .22);
     this.bottom = Math.ceil(h * .985);
     this.dye = new Float32Array(w * h);
@@ -65,7 +64,6 @@ export class InkWater {
     this.fluid = new WaterFlow(this.step, Math.ceil(h / stride) + 1);
     this.vx = new Float32Array(this.curl.u.length);
     this.vy = new Float32Array(this.curl.v.length);
-    this.image = ctx.createImageData(w, h);
     this.layers = turbulence(w,h);
     this.fiber = new Float32Array(w * h);
     let seed = 912;
@@ -75,15 +73,12 @@ export class InkWater {
     }
   }
 
-  brush(x: number, y: number, dx: number, dy: number) {
-    const rect = this.ctx.canvas.getBoundingClientRect();
-    const k = W / rect.width;
-    if (!this.time || y < rect.top || y > rect.bottom) return;
-    const px = (x - rect.left) * k, py = (y - rect.top) * k;
+  private brush({ x: px, y: py, dx, dy }: InkStroke) {
+    if (!this.time) return;
     this.top = Math.max(1, Math.min(this.top, Math.floor((py - 45) * this.w / W)));
     this.bottom = Math.min(this.h - 1, Math.max(this.bottom, Math.ceil((py + 45) * this.w / W)));
     this.deposit(px, py, 9, 6, .34);
-    this.trail.push({ x: px, y: py, vx: Math.max(-40,Math.min(40,dx*k)), vy: Math.max(-40,Math.min(40,dy*k)), age: 0 });
+    this.trail.push({ x: px, y: py, vx: Math.max(-40,Math.min(40,dx)), vy: Math.max(-40,Math.min(40,dy)), age: 0 });
     if (this.trail.length > 8) this.trail.shift();
   }
 
@@ -179,7 +174,8 @@ export class InkWater {
     this.next = dye;
   }
 
-  render(seconds: number) {
+  render({ seconds, image, stroke }: InkFrame) {
+    if (stroke) this.brush(stroke);
     // 在低帧率设备上细分时间步，同时限制单帧的追赶开销。
     if (seconds - this.time < .028) return;
     if (!this.time) this.deposit(500, water, 10, 7, 3.2);
@@ -191,7 +187,7 @@ export class InkWater {
       this.time += dt;
     }
     this.time = seconds;
-    const { dye, w, image } = this;
+    const { dye, w } = this;
     const pixels = image.data;
     for (let i = w * this.top; i < w * this.bottom; i++) {
       const edge = Math.abs(dye[i - 1] - dye[i + 1]) + Math.abs(dye[i - w] - dye[i + w]);
@@ -203,6 +199,5 @@ export class InkWater {
       pixels[i*4+2] = (this.night ? 236 : 27) + mist * 1.18;
       pixels[i*4+3] = 255 * tone;
     }
-    this.ctx.putImageData(image, 0, 0, 0, this.top, w, this.bottom - this.top);
   }
 }

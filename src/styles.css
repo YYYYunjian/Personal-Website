@@ -1,14 +1,28 @@
 @property --bloom { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
+/* 首页与分类常用字取自项目原字库。新增作品和访客留言仍可按需加载完整分片。 */
+@font-face {
+  font-family: 'GardenBrush';
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/brush.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'GardenSerif';
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('./fonts/serif.woff2') format('woff2');
+}
+
 :root {
   --paper: #ecede8; --sheet: #f6f6f2; --ink: #14191c; --ink-2: #434c50; --line: #14191c33;
   --rouge: #a53a54; --sakura: #e6a3b1; --seal: #a62c25; --on-seal: #f8f1e8;
   --slip-0: #f7e4e5; --slip-1: #e6ebe6; --slip-2: #f4eedd;
-  --brush: 'Ma Shan Zheng', 'STXingkai', KaiTi, serif;
-  --serif: 'Noto Serif SC Variable', 'Noto Serif SC', 'Songti SC', SimSun, serif;
+  --brush: 'GardenBrush', 'Ma Shan Zheng', 'STXingkai', KaiTi, serif;
+  --serif: 'GardenSerif', 'Noto Serif SC Variable', 'Noto Serif SC', 'Songti SC', SimSun, serif;
   --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
   --ease: cubic-bezier(.2, .7, .1, 1); --ease-soft: cubic-bezier(.22, 1, .36, 1);
-  --cursor-x: 50vw; --cursor-y: 32vh; --wash: color-mix(in srgb, var(--sheet) 72%, transparent);
+  --wash: color-mix(in srgb, var(--sheet) 72%, transparent);
   --shadow: 0 24px 70px color-mix(in srgb, var(--ink) 13%, transparent);
   --edge: clamp(20px, 4vw, 64px);
   color-scheme: light;
@@ -40,12 +54,12 @@ sup { font-size: .68em; margin-left: .25em; color: var(--rouge); line-height: 0;
  .ink-canvas, .petal-canvas { position: fixed; inset: 0; width: 100%; height: 100lvh; pointer-events: none; }
  .ink-canvas { z-index: -2; background: var(--paper); }
  .petal-canvas { z-index: 30; height: 100%; }
- .ambient-glow { position: fixed; z-index: -1; inset: -18%; pointer-events: none; opacity: .76; background: radial-gradient(540px circle at var(--cursor-x) var(--cursor-y), color-mix(in srgb, var(--sakura) 17%, transparent), transparent 70%); transition: opacity .6s var(--ease-soft); }
+ .ambient-glow { position: fixed; z-index: -1; left: -378px; top: -378px; width: 756px; height: 756px; transform: translate3d(50vw,32vh,0); pointer-events: none; opacity: .76; background: radial-gradient(540px circle, color-mix(in srgb, var(--sakura) 17%, transparent), transparent 70%); transition: opacity .6s var(--ease-soft); }
  .paper-grain { position: fixed; z-index: 40; inset: 0; pointer-events: none; opacity: .27; mix-blend-mode: soft-light; background: url('/ink/xuan.webp') repeat; }
  [data-theme='night'] .paper-grain { opacity: .11; }
 .defs { position: absolute; width: 0; height: 0; }
- .page { min-height: 100svh; animation: page-in .8s var(--ease-soft) both; }
- @keyframes page-in { from { opacity: 0; translate: 0 16px; filter: blur(7px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+ .page { min-height: 100svh; animation: page-in .8s var(--ease-soft) backwards; }
+ @keyframes page-in { from { opacity: 0; translate: 0 16px; } }
 .skip { position: fixed; z-index: 50; left: 16px; top: -60px; padding: 8px 16px; background: var(--ink); color: var(--paper); }
 .skip:focus { top: 12px; }
 
@@ -108,8 +122,8 @@ sup { font-size: .68em; margin-left: .25em; color: var(--rouge); line-height: 0;
 .stage--wide[data-open] .filters { opacity: 1; translate: 0 0; visibility: visible; }
 .stage--wide[data-open] .unroll { visibility: hidden; }
 
- .work { --v: min(1vh, .64vw); flex: none; animation: card-in .9s var(--ease-soft) both; animation-delay: var(--delay, 0ms); }
- @keyframes card-in { from { opacity: 0; scale: .97; filter: blur(10px); } to { opacity: 1; scale: 1; filter: blur(0); } }
+ .work { --v: min(1vh, .64vw); flex: none; animation: card-in .9s var(--ease-soft) backwards; animation-delay: var(--delay, 0ms); }
+ @keyframes card-in { from { opacity: 0; scale: .97; } }
 .stage--wide .work { margin: 0 5.4vw; translate: 0 -2vh; }
 .stage--wide .work:nth-child(even) { translate: 0 -5vh; }
 .stage--wide .work:nth-child(3n) { translate: 0 1vh; }
@@ -323,6 +337,10 @@ body { letter-spacing: .015em; }
 .brand small { display: block; font: .53rem/1.7 var(--mono); letter-spacing: .21em; }
 .bar .brand .seal { font-size: 1.3rem; box-shadow: none; }
 .bar .primary-nav { padding: 2px 11px; border-block: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 64%, transparent); backdrop-filter: blur(14px); }
+/* 软件合成时只叠一层薄纸，避免在每一帧重新混合整幅画卷。 */
+[data-lightweight] .paper-grain { mix-blend-mode: normal; opacity: .042; }
+[data-lightweight][data-theme='night'] .paper-grain { opacity: .025; }
+[data-lightweight] .bar .primary-nav { backdrop-filter: none; background: color-mix(in srgb, var(--paper) 86%, transparent); }
 .bar .primary-nav a { display: flex; align-items: center; gap: 7px; padding: 5px 13px; font-size: .78rem; letter-spacing: .1em; }
 .primary-nav i { font: 400 1.42rem/1.4 var(--brush); color: var(--ink-2); transition: color .35s; }
 .primary-nav a:hover i, .primary-nav a[aria-current] i { color: var(--rouge); }
@@ -331,7 +349,7 @@ body { letter-spacing: .015em; }
 .secondary-nav a { color: var(--ink-2); }
 .sky { width: 36px; height: 36px; }
 .sky svg { width: 19px; }
-.stage { position: relative; --scroll-progress: 0; }
+.stage { position: relative; }
 .stage--wide .track { padding-left: 2vw; }
 .scroll-silk { display: none; }
 .stage--wide .scroll-silk { position: absolute; display: block; z-index: 4; inset: 16px 17px; border-block: 1px solid color-mix(in srgb, var(--gold) 46%, transparent); pointer-events: none; box-shadow: inset 0 2px 0 color-mix(in srgb, var(--sheet) 70%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--sheet) 70%, transparent); }
@@ -450,7 +468,7 @@ body { letter-spacing: .015em; }
 .scroll-compass-hint { margin-left: 18px; font-size: .6rem; opacity: .6; letter-spacing: .12em; }
 .stage--wide .scroll-scale { position: absolute; z-index: 5; display: flex; align-items: center; gap: 8px; left: 5vw; bottom: 3.6vh; width: 180px; pointer-events: none; }
 .scroll-scale > span { position: relative; display: block; width: 110px; height: 1px; background: var(--line); }
-.scroll-scale > span::before { content: ''; position: absolute; inset: 0; background: var(--rouge); transform: scaleX(var(--scroll-progress)); transform-origin: right; }
+.scroll-scale > span::before { content: ''; position: absolute; inset: 0; background: var(--rouge); transform: scaleX(var(--scroll-progress, 0)); transform-origin: right; }
 .scroll-scale > i { width: 3px; height: 3px; rotate: 45deg; background: var(--gold); }
 .scroll-scale p { font-size: .5rem; letter-spacing: .16em; white-space: nowrap; color: var(--ink-2); }
 

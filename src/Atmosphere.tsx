@@ -29,6 +29,7 @@ export function AtmosphereProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     ink.current = InkScene.create(inkCanvas.current!, document.documentElement.dataset.theme === 'night');
     document.documentElement.dataset.ink = ink.current ? 'webgl' : 'fallback';
+    document.documentElement.toggleAttribute('data-lightweight', !ink.current || ink.current.software);
     ink.current?.setView(want.current.view);
     if (!calm()) {
       petals.current = new Petals(petalCanvas.current!);

@@ -36,6 +36,7 @@ export function Bloom({ src, alt, frame, eager, expanded }: { src: string; alt: 
   const el = useRef<HTMLDivElement>(null);
   const shape = SHAPES[frame] ?? SHAPES.album;
   const move = (e: PointerEvent) => {
+    if (el.current?.dataset.model === 'ready' || e.pointerType === 'touch') return;
     const r = el.current!.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;

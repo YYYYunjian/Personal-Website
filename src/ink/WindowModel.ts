@@ -1,7 +1,32 @@
 import * as T from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import lightURL from './window-light.bin?url';
+
+// 预先烘焙原 RoomEnvironment 的中性反射。按粗糙度排列四层，每层六个面，
+// 每个像素只存一个半精度亮度。多个窗户复用解码结果，GPU 纹理随各自的场景释放。
+async function loadLight() {
+  const response = await fetch(lightURL);
+  if (!response.ok) throw new Error('木窗环境贴图不可用');
+  const values = new Uint16Array(await response.arrayBuffer());
+  const faces = Array.from({ length: 6 }, () => ({
+    width: 64, height: 64, mipmaps: [] as T.CompressedTextureMipmap[],
+  }));
+  let offset = 0;
+  for (const size of [64, 32, 16, 8]) {
+    for (const face of faces) {
+      const data = new Uint16Array(size * size * 4);
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = data[i+1] = data[i+2] = values[offset++];
+        data[i+3] = 0x3c00; // 1.0
+      }
+      face.mipmaps.push({ data, width: size, height: size });
+    }
+  }
+  if (offset !== values.length) throw new Error('木窗环境贴图尺寸错误');
+  return faces;
+}
+let light: ReturnType<typeof loadLight> | undefined;
 
 export type WindowSpec = { d: string; ratio: number; src: string };
 const ease = (v: number) => { const t = T.MathUtils.clamp(v, 0, 1); return t*t*(3-2*t); };
@@ -43,7 +68,6 @@ export class WindowModel {
   private textures = new Set<T.Texture>();
   private windowMaterials: T.MeshPhysicalMaterial[] = [];
   private windowParts: T.Mesh[] = [];
-  private environment?: T.WebGLRenderTarget;
   private key = new T.DirectionalLight();
   private fill = new T.DirectionalLight();
   private sky = new T.HemisphereLight();
@@ -88,34 +112,50 @@ export class WindowModel {
     this.renderer.toneMappingExposure = .96;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFShadowMap;
-    const pmrem = new T.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    try {
-      this.environment = pmrem.fromScene(room, .05, .1, 100, { size: 64 });
-      this.scene.environment = this.environment.texture;
+    this.assetsPending++;
+    light ??= loadLight();
+    light.then(faces => {
+      if (!this.alive) return;
+      const texture = new T.CompressedCubeTexture(faces, undefined, T.HalfFloatType);
+      texture.isPMREMTexture = true;
+      texture.colorSpace = T.LinearSRGBColorSpace;
+      texture.needsUpdate = true;
+      this.textures.add(texture);
+      this.scene.environment = texture;
       this.scene.environmentIntensity = .24;
-    } finally {
-      room.dispose();
-      pmrem.dispose();
-    }
+    }, () => { light = undefined; }).then(() => {
+      // 贴图下载和着色器编译期间继续显示可交互的窗扇。
+      if (this.alive) return this.renderer.compileAsync(this.scene, this.camera);
+    }).then(() => {
+      this.assetsPending--;
+      this.wake();
+    }).catch(() => { if (this.alive) this.fail(); });
     this.scene.add(this.rig);
     this.key.position.set(-3.6, 5, 7);
     this.key.castShadow = true;
-    this.key.shadow.mapSize.set(1024, 1024);
+    const shadowSize = innerWidth < 800 ? 512 : 768;
+    this.key.shadow.mapSize.set(shadowSize, shadowSize);
     const bound = Math.max(this.w, this.h)*.85;
     Object.assign(this.key.shadow.camera, { left: -bound, right: bound, top: bound, bottom: -bound, near: .1, far: 18 });
     this.key.shadow.bias = -.00025;
     this.key.shadow.normalBias = .008;
-    this.key.shadow.radius = 3.2;
+    this.key.shadow.radius = 3.2 * shadowSize / 1024;
     this.fill.position.set(3, .4, 5);
     this.scene.add(this.key, this.fill, this.sky);
     this.night(document.documentElement.dataset.theme === 'night');
 
     const path = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${spec.d}" /></svg>`);
     const source = path.paths[0].toShapes()[0];
-    const points = source.getPoints(48).map(p => new T.Vector2((p.x-.5)*this.w, (.5-p.y)*this.h));
+    // 横幅只有四段很短的角弧，月洞和海棠窗则保留更多采样点。
+    const points = source.getPoints(spec.ratio === 16/9 ? 8 : 28).map(p => new T.Vector2((p.x-.5)*this.w, (.5-p.y)*this.h));
     if (points[0].distanceTo(points.at(-1)!) < .00001) points.pop();
-    const wood = this.wood(false), cross = this.wood(true);
+    const wood = this.wood(), cross = this.materialOf(wood.clone());
+    for (const key of ['map', 'normalMap', 'roughnessMap'] as const) {
+      const texture = wood[key]!.clone();
+      texture.rotation = Math.PI * .5;
+      this.textures.add(texture);
+      cross[key] = texture;
+    }
     const dark = this.material({ color: '#332b24', roughness: .69 });
     const brass = this.material({ color: '#bca16d', metalness: .78, roughness: .36, envMapIntensity: .7 });
     const aged = this.material({ color: '#776044', metalness: .72, roughness: .49 });
@@ -280,17 +320,16 @@ export class WindowModel {
     }, undefined, () => { if (this.alive) this.fail(); });
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     if (color) texture.colorSpace = T.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 2;
     this.textures.add(texture);
     return texture;
   }
-  private wood(cross: boolean) {
+  private wood() {
     const map = this.texture('/materials/walnut-color.webp', true);
     const normalMap = this.texture('/materials/walnut-normal.png');
     const roughnessMap = this.texture('/materials/walnut-roughness.webp');
     for (const tex of [map, normalMap, roughnessMap]) {
       tex.repeat.set(1.4, .7);
-      if (cross) tex.rotation = Math.PI*.5;
     }
     return this.material({
       color: '#bd8e73', map, normalMap, roughnessMap, roughness: .81,
@@ -318,7 +357,7 @@ export class WindowModel {
       this.wake();
     }, undefined, () => { if (this.alive) this.fail(); });
     texture.colorSpace = T.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 2;
     this.textures.add(texture);
     const material = this.material({ map: texture, roughness: .91, clearcoat: .035, metalness: 0, envMapIntensity: .35 });
     material.onBeforeCompile = shader => {
@@ -472,7 +511,6 @@ export class WindowModel {
     this.materials.forEach(m=>m.dispose());
     this.textures.forEach(t=>t.dispose());
     this.key.shadow.dispose();
-    this.environment?.dispose();
     this.renderer.dispose();
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
   }
