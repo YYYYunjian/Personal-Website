@@ -1,0 +1,71 @@
+/* 三维画匣与铰接木窗。WebGL 初始化前与不支持 WebGL 的设备保留可用的窗扇。 */
+@property --sash-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.work-window {
+  --sash-open: 0;
+  transition: --sash-open 1.45s linear;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+}
+.window-model {
+  position: absolute;
+  display: block;
+  width: 134%;
+  height: 134%;
+  left: -17%;
+  top: -17%;
+  opacity: 0;
+}
+.work-window[data-renderer='webgl'] .window-model { opacity: 1; }
+.bloom[data-model='ready'] .bloom-clip { opacity: 0; }
+.bloom[data-model='ready'] .bloom-rim { visibility: hidden; }
+.work-window[data-expanded='true'] { --sash-open: 1; }
+.work-window[data-renderer='webgl'] { transition: none; }
+.work > a .bloom[data-model='ready'], .work:nth-child(odd) > a .bloom[data-model='ready'] { transform: none; }
+.work--scroll .bloom[data-model='ready']::before, .work--scroll .bloom[data-model='ready']::after { opacity: 0; }
+.window-fallback {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+  --swing: clamp(0, calc(var(--sash-open) / .68), 1);
+  opacity: clamp(0, calc((1 - var(--sash-open)) / .32), 1);
+}
+.work-window[data-renderer='webgl'] .window-fallback { display: none; }
+.fallback-frame, .fallback-door, .fallback-door svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fallback-frame { overflow: visible; filter: drop-shadow(1px 3px 2px #35251870); }
+.fallback-frame > path { stroke: #593826; stroke-width: 12px; vector-effect: non-scaling-stroke; }
+.fallback-door { width: 50%; transform-origin: 0 50%; transform-style: preserve-3d; overflow: hidden; }
+.fallback-door svg { width: 200%; overflow: visible; }
+.fallback-door--1 { left: 50%; transform-origin: 100% 50%; }
+.fallback-door--1 svg { left: -100%; }
+.fallback-door path { stroke: #6f4837; stroke-width: 3px; vector-effect: non-scaling-stroke; filter: drop-shadow(.5px 1px .6px #241d16); }
+.fallback-door .fallback-border { stroke-width: 17px; }
+.fallback-door .fallback-stile { stroke-width: 8px; }
+.work-window[data-renderer='pending'] .window-fallback { filter: drop-shadow(5px 9px 11px #281d1324); }
+.fallback-door .fallback-handle { stroke: #bf9a60; stroke-width: 4px; }
+.fallback-door--0 { transform: rotateY(calc(-92deg * var(--swing))); }
+.fallback-door--1 { transform: rotateY(calc(92deg * var(--swing))); }
+/* 高窗向镜头展开时，窗顶也要给手卷上沿和导航留出空间。 */
+.stage--wide .screen-gallery .work:is(.work--moon, .work--begonia, .work--scroll) {
+  translate: 0 1.8vh;
+}
+.stage--wide .screen-gallery .work:is(.work--moon, .work--begonia, .work--scroll) .bloom {
+  --h: min(calc(var(--v) * 62), max(46vh, 84vh - 174px));
+}
+.work:has(.work-window[data-expanded='true']) .bloom-color { --bloom: 1500px; }
+.window-control { display: none; }
+@media (hover: none) {
+  .window-control { display: inline-flex; gap: .55em; align-items: center; min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); color: var(--jade); font: 500 .75rem/1.7 var(--serif); letter-spacing: .1em; background: color-mix(in srgb, var(--sheet) 70%, transparent); }
+  .window-control::before { content: '⊞'; font-size: 1.1rem; line-height: 1; }
+  .window-control[aria-pressed='true']::before { content: '−'; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-window, .work > a { transition: none; }
+  .work > a:is(:hover, :focus-visible) { translate: none; }
+}

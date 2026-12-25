@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>太和殿 · 中式皇宫精细建模</title>
+    <meta name="description" content="程序化建模的紫禁城太和殿：重檐庑殿顶、斗拱、三台须弥座与汉白玉栏杆。" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="world" aria-label="太和殿三维模型"></canvas>
+      <p id="error" role="alert" hidden></p>
+      <div id="loading" class="loading">
+        <div class="loading-mark">殿</div>
+        <p>正在营造…</p>
+        <div class="loading-bar"><i></i></div>
+      </div>
+
+      <header id="masthead">
+        <p class="eyebrow">紫禁城 · 外朝三大殿</p>
+        <h1>太和殿</h1>
+        <p class="sub">Hall of Supreme Harmony · 可自由穿行</p>
+      </header>
+
+      <nav id="views" aria-label="起点"></nav>
+
+      <section id="atmosphere" aria-label="时间与天气">
+        <div class="atm-head">
+          <span class="atm-clock" id="clock">09:00</span>
+          <span class="atm-sun" id="sun-readout">—</span>
+        </div>
+        <input id="time-slider" type="range" min="0" max="1439" step="1" value="540"
+               aria-label="时刻" />
+        <div class="atm-rows">
+          <div class="atm-row" id="season-row" role="group" aria-label="节气"></div>
+          <div class="atm-row" id="weather-row" role="group" aria-label="天气"></div>
+        </div>
+      </section>
+
+      <aside id="inspector" aria-live="polite">
+        <p class="ins-kicker">构件</p>
+        <h2 id="ins-name">—</h2>
+        <p id="ins-detail">点击模型查看构件名称、尺度与构造说明。</p>
+        <dl id="ins-facts"></dl>
+      </aside>
+
+      <footer id="hud">
+        <div class="hud-block">
+          <span class="hud-key">所在</span><span class="hud-val" id="readout-area">殿前广场</span>
+        </div>
+        <div class="hud-block hud-camera">
+          <span class="hud-key">坐标</span>
+          <span class="hud-val"><b id="readout-pos">—</b></span>
+        </div>
+        <div class="hud-block">
+          <span class="hud-key">移动</span><span class="hud-val hud-keys">W A S D · Shift 疾行 · 空格 跳</span>
+        </div>
+        <div class="hud-block">
+          <span class="hud-key">视角</span><span class="hud-val hud-keys">拖动环视 · 滚轮远近</span>
+        </div>
+        <div class="hud-actions">
+          <button id="reset" type="button">回到广场</button>
+        </div>
+      </footer>
+
+      <p id="hint">W A S D 行走 · Shift 疾行 · 空格 跳 · 拖动鼠标环视 · 滚轮远近</p>
+    </div>
+    <!--
+      Two loading paths, on purpose:
+
+      app.bundle.js  — a classic script, already bundled by esbuild. Works from
+                       file:// (double-click) where ES modules are blocked by CORS.
+      src/main.js    — the module entry, used when the bundle is missing so the
+                       source tree stays runnable without a build step.
+
+      A module script is skipped by the browser when the file is opened directly,
+      which is exactly the failure that leaves the "正在营造" overlay on screen.
+    -->
+    <script>
+      (function () {
+        var fallback = function () {
+          var tag = document.createElement('script');
+          tag.type = 'module';
+          tag.src = './src/main.js';
+          document.body.appendChild(tag);
+        };
+        var probe = document.createElement('script');
+        probe.src = './app.bundle.js';
+        probe.onload = function () { /* bundled build took over */ };
+        probe.onerror = fallback;
+        document.body.appendChild(probe);
+      })();
+    </script>
+  </body>
+</html>

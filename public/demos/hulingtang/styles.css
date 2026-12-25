@@ -1,0 +1,272 @@
+/* 狐靈堂 · 版面
+   画幅就是 2.39：canvas 自己按比例居中，屏幕上下留黑。字用宋/楷，留白多于装饰。 */
+
+:root {
+  --paper: #efe6dc;
+  --gold: #c9a66b;
+  --frame-top: 0px;
+  --frame-h: 100vh;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: var(--paper);
+  overflow: hidden;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#gl {
+  display: block;
+  background: #05050a;
+}
+
+/* 轻微暗角，压在画面上方，不参与渲染 */
+#grade-overlay {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.85;
+  background:
+    radial-gradient(120% 92% at 50% 46%, rgba(0,0,0,0) 44%, rgba(0,0,0,0.32) 100%);
+}
+
+/* ---------- 界面 ---------- */
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+#ui > * { pointer-events: auto; }
+
+#masthead {
+  position: absolute;
+  top: calc(var(--frame-top) + 26px);
+  left: 40px;
+  max-width: 420px;
+}
+#masthead h1 {
+  margin: 0;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: 0.44em;
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+#masthead h1 .zh {
+  font-family: "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", serif;
+  color: #f6efe6;
+  text-shadow: 0 2px 30px rgba(0,0,0,0.7);
+}
+#masthead h1 .py {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-size: 8.5px;
+  letter-spacing: 0.32em;
+  color: rgba(201,166,107,0.66);
+  transform: translateY(-9px);
+}
+#masthead .sub {
+  margin: 13px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.19em;
+  color: rgba(239,230,220,0.46);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+#masthead .sub .bar { display: inline-block; width: 24px; height: 1px; background: rgba(201,166,107,0.45); }
+
+#caption {
+  position: absolute;
+  left: 40px;
+  bottom: calc(var(--frame-top) + 24px);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: rgba(239,230,220,0.58);
+  max-width: 52vw;
+}
+#caption i { display: block; width: 16px; height: 1px; background: rgba(239,230,220,0.24); flex: none; }
+#caption #caption-en {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-size: 8.5px;
+  letter-spacing: 0.24em;
+  color: rgba(239,230,220,0.3);
+  text-transform: uppercase;
+}
+
+#shots {
+  position: absolute;
+  right: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+#shots button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 6px 2px 6px 16px;
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.3em;
+  color: rgba(239,230,220,0.36);
+  cursor: pointer;
+  position: relative;
+  transition: color 260ms ease;
+  font-family: "KaiTi", "STKaiti", "Songti SC", serif;
+}
+#shots button::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0;
+  height: 1px;
+  background: var(--gold);
+  transition: width 320ms cubic-bezier(.2,.8,.2,1);
+}
+#shots button:hover { color: rgba(244,236,226,0.82); }
+#shots button.active { color: #f8f2ea; }
+#shots button.active::after { width: 16px; }
+
+#hint {
+  position: absolute;
+  right: 34px;
+  bottom: calc(var(--frame-top) + 24px);
+  display: flex;
+  gap: 15px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(239,230,220,0.22);
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+
+/* 四季与时分 */
+#seasons,
+#times {
+  position: absolute;
+  right: 34px;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+#seasons { top: calc(var(--frame-top) + 24px); }
+#times { top: calc(var(--frame-top) + 56px); }
+#seasons::before { content: "四季"; }
+#times::before { content: "时分"; }
+#seasons::before,
+#times::before {
+  font-size: 8.5px;
+  letter-spacing: 0.3em;
+  color: rgba(239,230,220,0.22);
+  margin-right: 8px;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+#seasons button,
+#times button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 13px;
+  font-family: "KaiTi", "STKaiti", "Songti SC", serif;
+  letter-spacing: 0.1em;
+  color: rgba(239,230,220,0.34);
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color 240ms ease, border-color 240ms ease;
+}
+#seasons button:hover,
+#times button:hover { color: rgba(244,236,226,0.8); }
+#seasons button.active,
+#times button.active {
+  color: #f8f2ea;
+  border-bottom-color: rgba(201,166,107,0.85);
+}
+
+/* 换季时的一瞬压黑 */
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #05050a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+#flash.on { opacity: 0.94; transition: opacity 170ms ease-in; }
+
+/* 载入 */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #05050a;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  transition: opacity 900ms ease, visibility 900ms;
+}
+#loading.done { opacity: 0; visibility: hidden; }
+#loading .mark {
+  font-family: "KaiTi", "STKaiti", "Songti SC", serif;
+  font-size: 24px;
+  letter-spacing: 0.6em;
+  color: rgba(239,230,220,0.78);
+  text-indent: 0.6em;
+}
+#loading .line { width: 170px; height: 1px; background: rgba(239,230,220,0.12); overflow: hidden; }
+#loading .line i {
+  display: block; height: 100%; width: 40%;
+  background: linear-gradient(90deg, rgba(201,166,107,0), var(--gold), rgba(201,166,107,0));
+  animation: sweep 1.5s ease-in-out infinite;
+}
+#loading .note {
+  font-size: 9px; letter-spacing: 0.4em;
+  color: rgba(239,230,220,0.26);
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+@keyframes sweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(360%); }
+}
+
+@media (max-width: 760px) {
+  #masthead { left: 20px; }
+  #masthead h1 { font-size: 22px; }
+  #masthead .sub { font-size: 9px; }
+  #caption { left: 20px; max-width: 64vw; font-size: 10px; }
+  #caption #caption-en { display: none; }
+  #shots { right: 12px; }
+  #shots button { font-size: 10.5px; padding: 4px 0 4px 10px; }
+  #hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loading .line i { animation: none; }
+}

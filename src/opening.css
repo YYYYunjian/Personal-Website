@@ -1,0 +1,159 @@
+/* 墨滴触水处为 SVG 坐标 (0, 0)，花茎和涟漪从这一点生出。 */
+.ink-opening {
+  --art-width: min(123vw, 96svh, 850px);
+  /* 让所有图层的原点落在同一条水线上。 */
+  --water: calc(50% + .123 * var(--art-width));
+  --drop: #081721;
+  --river: #0c292b;
+  --pool-light: #fffdf4;
+  --pollen: #b18145;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 60;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  contain: strict;
+  background: radial-gradient(ellipse at 50% 37%, #fffef7, transparent 51%),
+    linear-gradient(180deg, #f3eee4, #d9e0dd var(--water), #f7f4ea 89%);
+  color: #214b66;
+  animation: opening-exit .74s 4.22s ease-in-out both;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-theme='night'] .ink-opening {
+  --drop: #b6e4ed;
+  --river: #9aaead;
+  --pool-light: #d6edf9;
+  --pollen: #f7ce85;
+  color: #76b8ed;
+  background: radial-gradient(ellipse at 50% 43%, #234359, transparent 64%),
+    linear-gradient(180deg, #0b161c, #14272e var(--water), #0f1a20);
+}
+.ink-opening::before {
+  content: '';
+  position: absolute;
+  inset: 3.5vmin;
+  z-index: 1;
+  border-block: 1px solid color-mix(in srgb, var(--gold) 31%, transparent);
+}
+.ink-opening::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('/ink/xuan.webp') repeat;
+  opacity: .078;
+}
+[data-theme='night'] .ink-opening::after { opacity: .022; }
+.opening-river, .opening-water {
+  position: absolute;
+  top: var(--water);
+  left: 50%;
+  pointer-events: none;
+}
+.opening-river {
+  width: 100%;
+  height: min(82svh, 47vw);
+  translate: -50% -67.97%;
+  background-color: var(--river);
+  mask: url('/ink/river.webp') center / 100% 100% luminance no-repeat;
+  animation: river-rise 3.7s ease-in-out both;
+}
+.opening-water {
+  will-change: transform;
+  width: min(113vw, 193svh);
+  aspect-ratio: 1000 / 360;
+  translate: -50% -60%;
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 22% 77%, transparent),
+    linear-gradient(90deg, transparent, #000 7% 93%, transparent);
+  mask-composite: intersect;
+}
+@keyframes river-rise {
+  0%, 17% { opacity: .12; }
+  45% { opacity: .29; }
+  87%, 100% { opacity: .70; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .opening-river { height: min(69svh, 94vw); width: 157%; }
+  .opening-water { width: 153%; }
+}
+.opening-art, .opening-lily {
+  position: absolute;
+  width: var(--art-width);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 640 / 482;
+  left: 50%;
+  top: var(--water);
+  translate: -50% -70.332%;
+  overflow: visible;
+}
+.opening-lily { pointer-events: none; will-change: transform; }
+[data-theme='night'] .opening-lily { filter: brightness(1.28) saturate(.91); }
+.opening-art :is(.ink-drop, .ink-splash, .ink-ring) {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+.opening-moon { animation: ink-appear 2s 1s both; }
+.opening-moon path { stroke-dasharray: 1; animation: trace-moon 2.33s 1.1s ease-in-out both; }
+@keyframes trace-moon { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+[data-theme='night'] .waterlines { color: #b8e2f9; }
+.ink-drop { animation: falling-drop .73s linear both; }
+.ink-splash { animation: water-up .54s .62s both; }
+.ink-ring { animation: ripple-out 3.2s cubic-bezier(.15,.52,.29,1) both; }
+.waterlines { animation: ink-appear .8s .68s both; opacity: .72; }
+.opening-signature {
+  position: absolute;
+  top: calc(var(--water) + min(27vw, 19svh, 176px));
+  text-shadow: 0 0 14px var(--paper);
+  display: flex;
+  align-items: center;
+  gap: .26em;
+  color: var(--ink);
+  font: 400 clamp(1.75rem, 5svh, 3rem)/1 var(--brush);
+  letter-spacing: .12em;
+  animation: ink-appear 1s 3.07s both;
+}
+.opening-signature i {
+  padding: .14em;
+  color: var(--on-seal);
+  background: var(--seal);
+  text-shadow: none;
+  filter: url(#chop);
+  font: 400 .36em/1 var(--brush);
+  letter-spacing: 0;
+}
+.opening-skip {
+  position: absolute;
+  bottom: max(5vmin, env(safe-area-inset-bottom));
+  right: 5vmin;
+  padding: 10px;
+  color: var(--ink);
+  text-shadow: 0 1px 4px var(--paper);
+  font: .79rem/1.7 var(--serif);
+  letter-spacing: .25em;
+}
+.opening-skip span { margin-inline-start: .48em; }
+@keyframes ink-appear { from { opacity: 0; } }
+@keyframes falling-drop {
+  0% { opacity: 0; transform: translateY(-261px) scale(.55); animation-timing-function: cubic-bezier(.45,.05,.67,.48); }
+  22% { opacity: 1; }
+  85% { opacity: 1; transform: translateY(0) scale(.83, 1.15); }
+  100% { opacity: 0; transform: scale(2, .04); }
+}
+@keyframes water-up {
+  0% { transform: scale(.1); opacity: 0; }
+  35% { transform: scale(.82, 1); opacity: .88; }
+  100% { transform: scale(1.38, .2); opacity: 0; }
+}
+@keyframes ripple-out {
+  0% { transform: scale(.06); opacity: 0; }
+  6% { opacity: .92; }
+  to { transform: scale(1); opacity: 0; }
+}
+@keyframes opening-exit { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ink-opening { display: none; } }

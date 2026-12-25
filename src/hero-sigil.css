@@ -1,0 +1,205 @@
+/* 白狐与墨圈来自同一幅画，花心、眼睛和笔锋均按原画坐标对齐。 */
+@property --sigil-reveal { syntax: '<percentage>'; inherits: false; initial-value: 105%; }
+
+.hero {
+  --art-width: min(78svh, 53vw, 960px);
+  --art-edge: clamp(32px, 3.6vw, 104px);
+  --art-left: calc(100vw - var(--art-edge) - var(--art-width));
+}
+.hero .hero-name-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  font-size: 1px;
+}
+.hero-sigil {
+  position: absolute;
+  z-index: 2;
+  top: 54%;
+  right: var(--art-edge);
+  width: var(--art-width);
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: 50%;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  perspective: 1200px;
+}
+.hero-sigil:focus-visible { outline: 1px solid #5786b5; outline-offset: 3px; }
+.hero-sigil-art, .hero-sigil-art img, .hero-sigil-glint, .hero-sigil-petals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hero-sigil-art {
+  transform: rotateX(var(--fox-y, 0deg)) rotateY(var(--fox-x, 0deg));
+  transition: transform .75s var(--ease-soft);
+  mask-image: radial-gradient(ellipse closest-side, #000 var(--sigil-reveal), transparent calc(var(--sigil-reveal) + 30%));
+  animation: sigil-ink-in 1.85s cubic-bezier(.2,.55,.24,1);
+}
+@keyframes sigil-ink-in {
+  from { opacity: .1; --sigil-reveal: 2%; }
+  56% { opacity: .97; }
+  to { opacity: 1; --sigil-reveal: 105%; }
+}
+/* 跳过开屏和自然结束共用同一个触发点。 */
+.ink-opening ~ .page .hero-sigil-art,
+.ink-opening ~ .page .hero-side { animation-play-state: paused; }
+.hero-sigil-art img {
+  user-select: none;
+  filter: saturate(.95);
+  opacity: .97;
+  transition: filter .75s, opacity .75s;
+}
+.hero-sigil-eye {
+  position: absolute;
+  left: 64.3%;
+  top: 31%;
+  width: 1.25%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse, #fff 3%, #94eaff 27%, #38a6ff77 47%, transparent 70%);
+  filter: drop-shadow(0 0 4px #118aff);
+  opacity: 0;
+  transition: opacity .6s;
+}
+.hero-sigil-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  color: #557da1;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-origin: 50% 47.2%;
+  rotate: -38deg;
+  scale: .95;
+  transition: opacity .7s, rotate 2s var(--ease-soft), scale 1.35s var(--ease-soft);
+}
+.hero-sigil-glint {
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 15% 16% at var(--glint-x, 50%) var(--glint-y, 50%), #bce5ff99, transparent);
+  mix-blend-mode: screen;
+  transition: opacity .4s;
+}
+.hero-sigil-caption {
+  position: absolute;
+  right: 8%;
+  bottom: 4%;
+  color: var(--ink-2);
+  font: .7rem/1.8 var(--serif);
+  letter-spacing: .23em;
+  text-shadow: 0 0 6px var(--paper);
+  opacity: 0;
+  translate: 0 5px;
+  transition: opacity .4s, translate .5s var(--ease-soft);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .hero-sigil:hover .hero-sigil-glint { opacity: .46; }
+  .hero-sigil:hover .hero-sigil-caption { opacity: .92; translate: 0; }
+  .hero-sigil:hover .hero-sigil-rim { opacity: .56; rotate: 12deg; scale: 1; }
+  .hero-sigil:hover .hero-sigil-eye { opacity: .83; }
+  .hero-sigil:hover img { filter: saturate(1.12); opacity: 1; }
+}
+.hero-sigil:focus-visible .hero-sigil-caption { opacity: 1; translate: 0; }
+.hero-sigil[data-bloom] .hero-sigil-rim { opacity: .86; scale: 1.04; rotate: 65deg; }
+.hero-sigil[data-bloom] .hero-sigil-eye { opacity: 1; }
+.hero-sigil[data-bloom] img { filter: saturate(1.28) contrast(1.025); }
+.hero-sigil-petals i {
+  position: absolute;
+  width: clamp(13px, 3.5%, 29px);
+  aspect-ratio: 62 / 71;
+  background: url('/ink/lily-petal.webp') center/contain no-repeat;
+  opacity: 0;
+}
+.hero-sigil-petals i:nth-child(3n) { filter: brightness(1.38) saturate(.78); }
+.hero-sigil-petals i:nth-child(3n + 1) { filter: brightness(.8); }
+[data-theme='night'] .hero-sigil-art {
+  background: radial-gradient(ellipse closest-side at 50% 48%, #a4d6f88c, #6aa2da55 68%, transparent 99%);
+}
+[data-theme='night'] .hero-sigil img { opacity: .88; }
+[data-theme='night'] .hero-sigil-rim { color: #a9d2ed; }
+[data-theme='night'] .hero-sigil-eye { opacity: .96; }
+[data-theme='night'] .hero-sigil-petals i { filter: brightness(1.35) drop-shadow(0 0 3px #88caff87); }
+.hero .hero-title--art {
+  z-index: 3;
+  right: calc(var(--art-edge) + var(--art-width) + 1.2vw);
+  top: 62%;
+  bottom: auto;
+  translate: 0 -30%;
+}
+.hero-title--art .hero-side { padding: 0; gap: 13px; animation-delay: .48s; }
+.hero-title--art .hero-side p { font-size: clamp(.82rem, 1.75vh, 1.1rem); letter-spacing: .2em; color: var(--ink-2); }
+.hero-title--art .hero-side .seal { font-size: 1rem; }
+.hero .hero-edition {
+  z-index: 3;
+  top: max(84px, calc(54svh - var(--art-width) / 2 - 30px));
+  right: calc(var(--art-edge) + var(--art-width) * .07);
+  font-size: .62rem;
+  pointer-events: none;
+}
+.hero .hero-canopy { mask-image: linear-gradient(90deg, #000 calc(var(--art-left) - 16vw), transparent calc(var(--art-left) + 1vw)); }
+.hero .garden-window { opacity: .52; width: min(63vh, 47vw); left: 5vw; top: 16vh; }
+.hero .unroll { z-index: 4; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) and (max-height: 650px) {
+  .hero { --art-width: min(77svh, 49vw); --art-edge: 8vw; }
+  .hero .hero-title--art { top: 55%; }
+  .hero .hero-edition, .hero-sigil-caption { display: none; }
+}
+@media not all and (min-width: 900px) and (min-aspect-ratio: 11/10) {
+  .hero { --art-width: min(94vw, 63svh); }
+  .hero-sigil { top: 49%; right: 50%; translate: 50% -50%; }
+  .hero .hero-title--art { left: 50%; right: auto; top: min(84svh, 61svh + var(--art-width) * .33); translate: -50% -50%; }
+  .hero-title--art .hero-side { flex-direction: row-reverse; gap: 14px; }
+  .hero-title--art .hero-side p { writing-mode: horizontal-tb; font-size: .84rem; letter-spacing: .18em; white-space: nowrap; }
+  .hero-title--art .hero-side p br { display: none; }
+  .hero-title--art .hero-side p br + span { margin-inline-start: .9em; }
+  .hero-title--art .hero-side .seal { font-size: .8rem; }
+  .hero .hero-canopy { opacity: .47; mask-image: linear-gradient(90deg, #000 5%, transparent 40%); }
+  .hero .garden-window { left: -29vw; top: 15svh; width: 85vw; opacity: .32; }
+  .hero .hero-edition { top: max(84px, 12svh); right: var(--edge); }
+  .hero-sigil-caption { bottom: 0; right: 5%; font-size: .6rem; }
+}
+@media (max-width: 899px) and (max-height: 640px) {
+  .hero .hero-edition { display: none; }
+}
+@media (max-height: 520px) and (max-width: 899px) {
+  .hero { --art-width: 69svh; }
+  .hero-sigil { top: max(56%, calc(68px + var(--art-width) * .46)); }
+  .hero .hero-title--art { top: 55%; left: calc(50% - var(--art-width) * .64); }
+  .hero-title--art .hero-side { flex-direction: column; gap: 8px; }
+  .hero-title--art .hero-side p { writing-mode: vertical-rl; font-size: .76rem; }
+  .hero-title--art .hero-side p br { display: inline; }
+  .hero-title--art .hero-side p br + span { margin: 0; }
+  .hero-sigil-caption { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-sigil-art { transform: none; mask-image: none; }
+  .hero-sigil-glint, .hero-sigil-petals { display: none; }
+}
+
+.hero-sigil .hero-sigil-eye { scale: calc(1 + 1.6 * var(--eye-power,0)); transition: opacity .6s, scale .33s; }
+.fox-pond, .hero-sigil-thread { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-sigil-thread { stroke-linecap: round; stroke: #e1fbff; stroke-width: 2.5; }
+.hero-sigil-thread path {
+  stroke-dasharray: 87 45 24 184;
+  opacity: 0;
+  transition: opacity .5s;
+  filter: drop-shadow(0 0 5px #137ac7);
+}
+.hero-sigil-thread .fox-tail { opacity: var(--tail-power,0); }
+.hero-sigil-thread .fox-brow { opacity: var(--eye-power,0); }
+.hero-sigil[data-bloom] .hero-sigil-thread path { opacity: .98; }
+.hero-sigil:is(:hover,[data-bloom]) .hero-sigil-thread path { animation: fox-shine 2.4s linear infinite; }
+@keyframes fox-shine { to { stroke-dashoffset: -340; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-sigil-caption, .fox-pond, .hero-sigil-thread { display: none; }
+}

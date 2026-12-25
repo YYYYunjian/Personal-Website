@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <svg id="corner" viewBox="0 0 18 18" width="100%" height="100%" preserveAspectRatio="xMinYMin meet">
+      <path d="M1 17V1h16v4H9v5H5v4H1m4-9h8v8H9V9h8M5 5v12" stroke="#ac8553" fill="none" stroke-width="1.3"/>
+    </svg>
+  </defs>
+  <use href="#corner"/>
+  <use href="#corner" y="-100%" transform="scale(1 -1)"/>
+</svg>

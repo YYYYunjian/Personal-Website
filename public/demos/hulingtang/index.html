@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>狐靈堂 · 蒼瀾山</title>
+<meta name="description" content="据《玄灵花》复刻的狐灵堂——樱庭、千级阶、重檐正殿与镜池，实时三维与电影级成像。" />
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="gl"></canvas>
+  </main>
+
+  <div id="ui">
+    <header id="masthead">
+      <h1><span class="zh">狐靈堂</span><span class="py">HÚ LÍNG TÁNG</span></h1>
+      <p class="sub">蒼瀾山 · 櫻庭　<span class="bar"></span>　为天地所设，为万物生灵占卜卦象</p>
+    </header>
+
+    <div id="caption"><span id="caption-zh"></span><i></i><span id="caption-en"></span></div>
+
+    <nav id="seasons" aria-label="四季">
+      <button data-season="spring" class="active">春</button>
+      <button data-season="summer">夏</button>
+      <button data-season="autumn">秋</button>
+      <button data-season="winter">冬</button>
+    </nav>
+
+    <nav id="times" aria-label="时分">
+      <button data-time="night">夜</button>
+      <button data-time="dawn">晨</button>
+      <button data-time="day" class="active">日</button>
+      <button data-time="dusk">暮</button>
+    </nav>
+
+    <nav id="shots" aria-label="取景">
+      <button data-view="hero">全景</button>
+      <button data-view="stair">千级阶</button>
+      <button data-view="gate">山门</button>
+      <button data-view="court">樱庭</button>
+      <button data-view="grove">樱林</button>
+      <button data-view="hall">正殿</button>
+      <button data-view="eave">飞檐</button>
+      <button data-view="pool">镜池</button>
+      <button data-view="aerial">鸟瞰</button>
+    </nav>
+
+    <aside id="hint">
+      <span>拖动环视</span><span>滚轮推拉</span><span>空格 定格樱雪</span><span>Q 换季</span><span>T 换时分</span>
+    </aside>
+  </div>
+
+  <div id="flash" aria-hidden="true"></div>
+
+  <div id="loading">
+    <div class="mark">狐靈堂</div>
+    <div class="line"><i></i></div>
+    <div class="note">正在起雾……</div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
