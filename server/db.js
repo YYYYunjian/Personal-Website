@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { seedSite, seedWorks } from './seed.js';
+import { seedSite, seedWorks, yunbinlu } from './seed.js';
 
 const JSON_FIELDS = ['features', 'tech', 'gallery'];
 const COLUMNS = {
@@ -132,10 +132,22 @@ export function openDatabase(file) {
     close: () => db.close(),
   };
 
-  // 仅在全新数据库里播种，避免把用户删掉的作品又加回来。
-  if (!db.prepare('SELECT 1 FROM site LIMIT 1').get()) {
-    store.updateSite(seedSite);
-    seedWorks.forEach((w, i) => store.createWork({ ...w, sort: (i + 1) * 10 }));
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!db.prepare('SELECT 1 FROM site LIMIT 1').get()) {
+      store.updateSite(seedSite);
+      seedWorks.forEach((w, i) => store.createWork({ ...w, sort: (i + 1) * 10 }));
+    }
+    // 新库和旧库都只补录一次，保留后台已有的版本及日后的改名、删除。
+    if (db.prepare('PRAGMA user_version').get().user_version < 1) {
+      if (!store.getWork(yunbinlu.slug)) store.createWork(yunbinlu);
+      db.exec('PRAGMA user_version = 1');
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    db.close();
+    throw err;
   }
   return store;
 }

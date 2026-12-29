@@ -10,6 +10,16 @@ export const seedSite = {
   bilibili: '',
 };
 
+export const yunbinlu = {
+  slug: 'yunbinlu', title: '云鬓录', category: '网站', year: 2026, frame: 'album', sort: 45,
+  summary: '风过银丝，九支步摇轻轻一晃。',
+  description: '我把「冰岚青丝」「云髻飞仙」和「霜月双华」收进一册国风发型图鉴。翻到「霜月双华」，银白的双髻间别着青玉花簪，转到背面，还能看见珍珠串起的后冠。\n\n试着拨开一绺卷发，再点一下「起风」。发梢随风扬起，等长发落定，步摇还在轻摆。',
+  features: ['从 Blender 的 7,500 条导向线生成「霜月双华」的 20 万根发丝', '拖动旋转，双指缩放，近看花簪与珠链', '可换发色、调节风力，也能拨发和甩发'],
+  tech: ['Blender', 'Three.js', 'WebGL 2'],
+  cover: '/works/yunbinlu.jpg', gallery: img('yunbinlu-wind', 'yunbinlu-jade', 'yunbinlu-mobile'),
+  video: '', demoUrl: 'http://121.43.232.89/', repoUrl: 'https://github.com/YYYYunjian/Hair', featured: false,
+};
+
 export const seedWorks = [
   {
     slug: 'hulingtang', title: '狐靈堂', category: '三维', year: 2026, frame: 'moon',

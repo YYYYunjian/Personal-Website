@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 import { createApp } from './app.js';
 import { openDatabase } from './db.js';
@@ -32,12 +33,49 @@ const admin = { token: TOKEN };
 
 test('作品列表可按分类、技术与关键词筛选', async () => {
   const all = await call('GET', '/api/works');
-  assert.equal(all.body.total, 12);
+  assert.equal(all.body.total, 13);
   const three = await call('GET', `/api/works?category=${encodeURIComponent('三维')}&tech=Three.js`);
   assert.ok(three.body.total > 0);
   assert.ok(three.body.items.every((w) => w.category === '三维' && w.tech.includes('Three.js')));
   const q = await call('GET', `/api/works?q=${encodeURIComponent('鹈鹕')}`);
   assert.deepEqual(q.body.items.map((w) => w.slug), ['pelican']);
+});
+
+test('云鬓录可从网站分类、创作工具和关键词找到，详情提供画册和在线入口', async () => {
+  const list = await call('GET', '/api/works?' + new URLSearchParams({ category: '网站' }));
+  assert.equal(list.body.items[0].slug, 'yunbinlu');
+  const search = await call('GET', '/api/works?' + new URLSearchParams({ tech: 'Blender', q: '国风发型' }));
+  assert.deepEqual(search.body.items.map(w => w.slug), ['yunbinlu']);
+  const { body } = await call('GET', '/api/works/yunbinlu');
+  assert.equal(body.demoUrl, 'http://121.43.232.89/');
+  assert.equal(body.repoUrl, 'https://github.com/YYYYunjian/Hair');
+  assert.equal(new Set([body.cover, ...body.gallery]).size, 4);
+});
+
+test('旧库只补录一次云鬓录，保留原有作品和互动，也尊重后台删除', () => {
+  const file = join(dir, 'upgrade.db');
+  let db = openDatabase(file);
+  db.deleteWork('yunbinlu');
+  db.deleteWork('xueli');
+  const work = db.updateWork('huzhou', { title: '自定标题', sort: 9 });
+  db.addPetal(work.id, 'reader');
+  db.createMessage({ name: '客', content: '旧留言' });
+  const original = db.listWorks();
+  db.close();
+
+  const legacy = new DatabaseSync(file);
+  legacy.exec('PRAGMA user_version = 0');
+  legacy.close();
+
+  db = openDatabase(file);
+  assert.equal(db.getWork('yunbinlu').title, '云鬓录');
+  assert.deepEqual(db.listWorks().filter(w => w.slug !== 'yunbinlu'), original);
+  assert.equal(db.listMessages(10).items[0].content, '旧留言');
+  db.deleteWork('yunbinlu');
+  db.close();
+  db = openDatabase(file);
+  assert.deepEqual(db.listWorks(), original);
+  db.close();
 });
 
 test('写接口都要口令', async () => {

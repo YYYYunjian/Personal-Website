@@ -11,7 +11,10 @@ export const editions: Record<string, { label: string; poster?: string; note: st
 };
 
 export function experienceFor(work: Work) {
-  if (work.demoUrl) return { label: '本站可交互体验', detail: '在新标签页中打开作品。', kind: 'ready' };
+  if (work.demoUrl) {
+    const external = /^https?:\/\//i.test(work.demoUrl);
+    return { label: external ? '独立站 · 可交互' : '本站可交互体验', detail: '在新标签页中打开作品。', kind: 'ready' };
+  }
   if (work.slug === 'detective') return { label: '离线可玩 · 独立项目', detail: '单机版可本地运行，账号与云存档需服务端。', kind: 'local' };
   if (work.slug === 'model-muse' || work.slug === 'xuanlinghua') return { label: '需独立后端服务', detail: '完整互动需 Node.js 与 SQLite，当前未部署在本站。', kind: 'server' };
   if (work.video) {

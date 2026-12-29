@@ -9,6 +9,7 @@ const scenes: Record<string, string> = {
   'xueli-court': '云庭入口', 'xueli-2': '落樱剑阵', 'xueli-gear': '装备界面',
   huzhou: '太湖月影', 'huzhou-2': '水乡桥洞', 'huzhou-pagoda': '古塔晨光', 'huzhou-hats': '毕业时分',
   'taihedian-2': '金殿全景', taihedian: '檐下斗拱', 'taihedian-snow': '冬晨落雪',
+  yunbinlu: '霜月双华', 'yunbinlu-wind': '风起 · 后冠', 'yunbinlu-jade': '青玉簪与步摇', 'yunbinlu-mobile': '掌中三式',
   'xuanlinghua-title': '山水卷首', 'xuanlinghua-catalog': '章节目录', 'xuanlinghua-reader': '月下夜读',
   snowfox: '角色全身', 'snowfox-face': '面部细节', 'snowfox-3': '衣饰纹样', 'snowfox-4': '角色三视图',
   detective: '案件地图', 'detective-3': '案卷线索', 'detective-4': '地图金色主题',

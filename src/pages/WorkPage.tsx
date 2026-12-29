@@ -93,7 +93,7 @@ export function WorkPage() {
           </div>
           <div className="piece-actions">
             {work.demoUrl && <a className="enter-work" href={work.demoUrl} target="_blank" rel="noreferrer">在线体验 <span aria-hidden="true">↗</span></a>}
-            {work.repoUrl && <a className="ink-link" href={work.repoUrl} target="_blank" rel="noreferrer">{host}</a>}
+            {work.repoUrl && <a className="ink-link" href={work.repoUrl} target="_blank" rel="noreferrer">{host === 'github.com' ? 'GitHub 源码' : host}</a>}
             <PetalButton key={work.slug} work={work} />
           </div>
         </section>

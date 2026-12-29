@@ -419,10 +419,10 @@ body { letter-spacing: .015em; }
 .screen-caption { color: var(--ink-2); font-size: .72rem; letter-spacing: .15em; line-height: 2; }
 .section-seal { display: inline-flex; padding: 3px 4px; border: 1px solid var(--rouge); color: var(--rouge); font: 400 1rem/1.2 var(--brush); }
 .screen-gallery[hidden] { display: none; }
-.stage--wide .screen-gallery { flex: none; display: flex; flex-direction: row-reverse; align-items: center; }
+.stage--wide .screen-gallery { --heading-width: min(230px, 16vw); flex: none; display: flex; flex-direction: row-reverse; align-items: center; }
 .stage--wide .screen-gallery[hidden] { display: none; }
 .gallery-heading { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
-.stage--wide .gallery-heading { flex: none; width: 230px; height: 67vh; margin: 0 3vw; }
+.stage--wide .gallery-heading { flex: none; width: var(--heading-width); height: 67vh; margin: 0 3vw; }
 .chapter-number { color: var(--ink-2); font-size: .74rem; letter-spacing: .24em; }
 .chapter-number::after { content: ''; display: block; width: 24px; margin: 16px auto 0; border-top: 1px solid var(--gold); }
 .gallery-heading h2 { writing-mode: vertical-rl; font-size: clamp(3rem, 8vh, 5.5rem); letter-spacing: .14em; }
@@ -434,6 +434,9 @@ body { letter-spacing: .015em; }
 .close-screen > span { transition: translate .4s; }
 .close-screen:hover > span { translate: 5px 0; }
 .stage--wide .work { margin: 0 4.8vw; translate: 0 -1vh; }
+/* 展卷后，首幅横图和左侧题签一起入画。 */
+.stage--wide .work--album:first-of-type > a { max-width: calc(85vw - var(--heading-width)); }
+.stage--wide .work--album:first-of-type .inscription { flex: none; }
 .stage--wide .work:nth-child(even) { translate: 0 -3vh; }
 .stage--wide .work:nth-child(3n) { translate: 0 2vh; }
 .inscription { gap: calc(var(--v) * 1.65); }
